@@ -1,6 +1,7 @@
 import type { TopicMessageInput } from '@/db/topicMessages'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
+import { SelectAllCheckbox } from '@/ui/SelectAllCheckbox'
 import type { MessageTree } from '@/util/messageTree'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -16,6 +17,13 @@ type MessageTreeViewProps = {
   onSend?: (messageId: string) => Promise<void>
   onWriteMessage: () => void
   sendDisabled?: boolean
+  sourceSelection?: {
+    ids: string[]
+    disabled: boolean
+    onToggle: (messageId: string) => void
+    onSelectAll: () => void
+    onClear: () => void
+  }
 }
 
 type MessageViewProps = MessageTreeViewProps & {
@@ -47,6 +55,7 @@ function MessageView(props: MessageViewProps) {
     onEditorStateChange,
     onSend,
     sendDisabled = false,
+    sourceSelection,
   } = props
 
   const { t } = useTranslation()
@@ -57,6 +66,7 @@ function MessageView(props: MessageViewProps) {
   const cardRef = useRef<HTMLDivElement>(null)
   const selectedByClickRef = useRef(false)
   const selected = messageId === selectedMessageId
+  const sourceSelectionDisabled = sourceSelection?.disabled === true || editingMessageId !== null
 
   useEffect(() => {
     if (!selected) return
@@ -102,6 +112,28 @@ function MessageView(props: MessageViewProps) {
           onEditorStateChange={onEditorStateChange}
           onSend={onSend ? () => onSend(messageId) : undefined}
           sendDisabled={sendDisabled}
+          sourceControl={
+            sourceSelection && message.created_by === userId && !tree.parentById.has(messageId) ? (
+              <label
+                title={t('messages.selectAsSourceNamed', {
+                  title: message.title?.trim() || t('messages.untitled'),
+                })}
+                className={`flex h-11 w-10 shrink-0 items-center justify-center rounded-lg ${
+                  sourceSelectionDisabled ? 'cursor-default' : 'cursor-pointer hover:bg-brand-100'
+                }`}>
+                <input
+                  type='checkbox'
+                  aria-label={t('messages.selectAsSourceNamed', {
+                    title: message.title?.trim() || t('messages.untitled'),
+                  })}
+                  checked={sourceSelection.ids.includes(messageId)}
+                  disabled={sourceSelectionDisabled}
+                  onChange={() => sourceSelection.onToggle(messageId)}
+                  className='h-5 w-5 cursor-pointer accent-brand-700 disabled:cursor-default'
+                />
+              </label>
+            ) : undefined
+          }
         />
       </div>
 
@@ -143,6 +175,7 @@ export function MessageTreeView({
   onSend,
   onWriteMessage,
   sendDisabled = false,
+  sourceSelection,
 }: MessageTreeViewProps) {
   const { t } = useTranslation()
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
@@ -213,6 +246,16 @@ export function MessageTreeView({
     applyToggle()
   }
 
+  const selectableSourceIds = tree.rootIds.filter(
+    (id) => tree.messagesById.get(id)?.created_by === userId,
+  )
+
+  const allSourcesSelected =
+    selectableSourceIds.length > 0 &&
+    selectableSourceIds.every((id) => sourceSelection?.ids.includes(id))
+
+  const selectionDisabled = sourceSelection?.disabled === true || editingMessageId !== null
+
   return (
     <div className='mt-6'>
       <div className='mb-4 flex flex-wrap items-center gap-4'>
@@ -239,6 +282,30 @@ export function MessageTreeView({
 
       {tree.rootIds.length === 0 && <p className='text-brand-700'>{t('messages.empty')}</p>}
 
+      {sourceSelection && selectableSourceIds.length > 0 && (
+        <div className='mb-4 flex items-center justify-end gap-4'>
+          <p className='mr-auto hidden min-w-0 text-sm text-brand-700 md:block'>
+            {t('messages.sourceSelectionHint')}
+          </p>
+
+          <SelectAllCheckbox
+            checked={sourceSelection.ids.length > 0}
+            disabled={selectionDisabled}
+            indeterminate={
+              sourceSelection.ids.length > 0 &&
+              sourceSelection.ids.length < selectableSourceIds.length
+            }
+            onChange={(checked) => {
+              if (checked) {
+                sourceSelection.onSelectAll()
+              } else {
+                sourceSelection.onClear()
+              }
+            }}
+          />
+        </div>
+      )}
+
       <ol className='space-y-4'>
         {tree.rootIds.map((id) => (
           <MessageView
@@ -260,6 +327,7 @@ export function MessageTreeView({
             onSend={onSend}
             onWriteMessage={onWriteMessage}
             sendDisabled={sendDisabled}
+            sourceSelection={sourceSelection}
           />
         ))}
       </ol>

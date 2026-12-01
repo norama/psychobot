@@ -3,6 +3,8 @@ import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 type PreparationEntryComposerProps = {
+  titleLabel?: string
+  contentLabel?: string
   initialValue?: {
     title: string | null
     content: string
@@ -14,6 +16,8 @@ type PreparationEntryComposerProps = {
 }
 
 export function PreparationEntryComposer({
+  titleLabel,
+  contentLabel,
   initialValue,
   onSave,
   onStateChange,
@@ -86,7 +90,7 @@ export function PreparationEntryComposer({
       <fieldset disabled={saving} className='space-y-3'>
         <div>
           <label htmlFor={`${id}-title`} className='text-sm font-medium'>
-            {t('messages.entryTitle')}
+            {titleLabel ?? t('messages.entryTitle')}
           </label>
           <input
             id={`${id}-title`}
@@ -98,7 +102,7 @@ export function PreparationEntryComposer({
 
         <div>
           <label htmlFor={`${id}-content`} className='text-sm font-medium'>
-            {t('messages.entryContent')}
+            {contentLabel ?? t('messages.entryContent')}
           </label>
           <textarea
             id={`${id}-content`}

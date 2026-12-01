@@ -13,8 +13,7 @@ import {
   type TopicMessage,
   type TopicMessageInput,
 } from '@/db/topicMessages'
-import { Button } from '@/ui/Button'
-import { SummaryIcon } from '@/ui/icons/SummaryIcon'
+import { SelectAllCheckbox } from '@/ui/SelectAllCheckbox'
 import { getStoredMessage, storeMessage } from '@/util/messagePreference'
 import { buildMessageTree } from '@/util/messageTree'
 import { useMessageRead } from '@/util/useMessageRead'
@@ -25,8 +24,6 @@ import { useTranslation } from 'react-i18next'
 import { MessageTreeView } from './MessageTreeView'
 import { PreparationEntryComposer } from './PreparationEntryComposer'
 import { SharedMessageList } from './SharedMessageList'
-import { SummaryDraftDialog } from './SummaryDraftDialog'
-import { SummarySourceDialog } from './SummarySourceDialog'
 
 type WorkspacePreparationProps = {
   topicId: string
@@ -85,8 +82,7 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
   const [refreshFailed, setRefreshFailed] = useState(false)
   const controllerRef = useRef<AbortController | null>(null)
   const selectionRestoredRef = useRef(false)
-  const [choosingSources, setChoosingSources] = useState(false)
-  const [summarySourceIds, setSummarySourceIds] = useState<string[] | null>(null)
+  const [summarySourceIds, setSummarySourceIds] = useState<string[]>([])
   const pendingSummaryIdRef = useRef<string | null>(null)
   const composerRef = useRef<HTMLDivElement>(null)
 
@@ -224,7 +220,7 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
       savedMessageId = await createTopicMessage(topicId, input)
       if (savedMessageId === null) throw new Error('Missing message ID')
 
-      if (summarySourceIds !== null) {
+      if (summarySourceIds.length > 0) {
         pendingSummaryIdRef.current = savedMessageId
       }
     } else {
@@ -234,13 +230,13 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
 
     if (controller.signal.aborted) return
 
-    if (summarySourceIds !== null) {
+    if (summarySourceIds.length > 0 || pendingSummaryIdRef.current !== null) {
       await setSummarySources(savedMessageId, summarySourceIds)
       if (controller.signal.aborted) return
     }
 
     pendingSummaryIdRef.current = null
-    setSummarySourceIds(null)
+    setSummarySourceIds([])
 
     setLastSavedMessageId(savedMessageId)
     chooseMessage(savedMessageId, { replace: true })
@@ -327,6 +323,8 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
     await deleteTopicMessage(id)
     if (controller.signal.aborted) return
 
+    setSummarySourceIds((current) => current.filter((sourceId) => sourceId !== id))
+
     setSaved(false)
 
     setState((previous) =>
@@ -365,8 +363,6 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
       message.status === 'shared' ||
       composerState.dirty ||
       composerState.saving ||
-      choosingSources ||
-      summarySourceIds !== null ||
       pendingSummaryIdRef.current !== null
     ) {
       throw new Error('Message is not ready to send')
@@ -411,15 +407,29 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
     )
   }
 
-  async function handleCancelSummary() {
-    const pendingId = pendingSummaryIdRef.current
-
-    if (pendingId !== null) {
-      await deleteTopicMessage(pendingId)
-      pendingSummaryIdRef.current = null
+  function handleToggleSummarySource(id: string) {
+    if (composerState.saving || !summaryCandidates.some((message) => message.id === id)) {
+      return
     }
 
-    setSummarySourceIds(null)
+    setSaved(false)
+    setSummarySourceIds((current) =>
+      current.includes(id) ? current.filter((sourceId) => sourceId !== id) : [...current, id],
+    )
+  }
+
+  function handleSelectAllSources() {
+    if (composerState.saving) return
+
+    setSaved(false)
+    setSummarySourceIds(summaryCandidates.map((message) => message.id))
+  }
+
+  function handleClearSources() {
+    if (composerState.saving) return
+
+    setSaved(false)
+    setSummarySourceIds([])
   }
 
   const errorMessage =
@@ -488,10 +498,7 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
             onDelete={handleDelete}
             onSend={handleSend}
             sendDisabled={
-              composerState.dirty ||
-              composerState.saving ||
-              choosingSources ||
-              summarySourceIds !== null
+              composerState.dirty || composerState.saving || pendingSummaryIdRef.current !== null
             }
             onWriteMessage={() => {
               composerRef.current?.scrollIntoView({
@@ -499,33 +506,53 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
                 block: 'center',
               })
             }}
+            sourceSelection={{
+              ids: summarySourceIds,
+              disabled: composerState.saving,
+              onToggle: handleToggleSummarySource,
+              onSelectAll: handleSelectAllSources,
+              onClear: handleClearSources,
+            }}
           />
         )
       )}
 
       {state.status === 'ready' && tree !== null && !messageUnavailable && (
         <div className='ml-auto w-full md:max-w-[92%]'>
-          <div className='mt-6'>
-            <Button
-              type='button'
-              variant='secondary'
-              className='inline-flex items-center gap-2'
-              disabled={
-                composerState.saving ||
-                summaryCandidates.length === 0 ||
-                choosingSources ||
-                summarySourceIds !== null
-              }
-              onClick={() => {
-                setSaved(false)
-                setChoosingSources(true)
-              }}>
-              <SummaryIcon />
-              {t('messages.createSummary')}
-            </Button>
+          <div className='mt-6 flex flex-wrap items-center justify-between gap-3'>
+            <p role='status' className='font-medium'>
+              {summarySourceIds.length === 0
+                ? t('messages.newMessage')
+                : t('messages.writingSummary', {
+                    count: summarySourceIds.length,
+                  })}
+            </p>
+            {summaryCandidates.length > 0 && (
+              <SelectAllCheckbox
+                checked={summarySourceIds.length > 0}
+                disabled={composerState.saving}
+                indeterminate={
+                  summarySourceIds.length > 0 && summarySourceIds.length < summaryCandidates.length
+                }
+                onChange={(checked) => {
+                  if (checked) {
+                    handleSelectAllSources()
+                  } else {
+                    handleClearSources()
+                  }
+                }}
+              />
+            )}
           </div>
           <div ref={composerRef}>
-            <PreparationEntryComposer onSave={handleSave} onStateChange={setComposerState} />
+            <PreparationEntryComposer
+              onSave={handleSave}
+              onStateChange={setComposerState}
+              titleLabel={summarySourceIds.length > 0 ? t('messages.summaryTitleLabel') : undefined}
+              contentLabel={
+                summarySourceIds.length > 0 ? t('messages.summaryContentLabel') : undefined
+              }
+            />
           </div>
 
           {saved && (
@@ -540,24 +567,6 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
             </p>
           )}
         </div>
-      )}
-      {choosingSources && tree !== null && (
-        <SummarySourceDialog
-          candidates={summaryCandidates}
-          onClose={() => setChoosingSources(false)}
-          onSelected={(ids) => {
-            setSummarySourceIds(ids)
-            setChoosingSources(false)
-            setSaved(false)
-          }}
-        />
-      )}
-      {summarySourceIds !== null && state.status === 'ready' && (
-        <SummaryDraftDialog
-          sources={state.entries.filter((message) => summarySourceIds.includes(message.id))}
-          onSave={handleSave}
-          onCancel={handleCancelSummary}
-        />
       )}
     </section>
   )

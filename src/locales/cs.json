@@ -3,7 +3,9 @@
     "name": "PsychoBot"
   },
   "common": {
-    "close": "Zavřít"
+    "close": "Zavřít",
+    "selectAll": "Vybrat vše",
+    "clearSelection": "Zrušit výběr"
   },
   "auth": {
     "checking": "Ověřuji přihlášení…",
@@ -118,14 +120,12 @@
     "summarySourcesTitle": "Vybrat zprávy pro shrnutí",
     "summarySourcesHint": "Vyberte vlastní zprávy nebo shrnutí. Zprávy již zahrnuté do jiného shrnutí zde nejsou nabízeny.",
     "noSummaryCandidates": "Žádné vlastní zprávy nejsou dostupné pro nové shrnutí.",
-    "selectAllSources": "Vybrat vše",
-    "clearSources": "Zrušit výběr",
     "selectedSourcesCount": "Vybrané zprávy: {{count}}",
     "useSources": "Pokračovat",
     "untitled": "Zpráva bez nadpisu",
     "createSummary": "Vytvořit shrnutí",
     "saveBeforeSummary": "Nejprve uložte rozepsanou zprávu.",
-    "writingSummary": "Píšete shrnutí · počet zdrojů: {{count}}",
+    "writingSummary": "Shrnutí vybraných zpráv · počet zdrojů: {{count}}",
     "cancelSummary": "Zrušit shrnutí",
     "editSummary": "Upravit shrnutí",
     "summaryDefaultTitle": "Shrnutí: {{titles}}",
@@ -172,7 +172,13 @@
     "writeMessage": "Napsat zprávu",
     "readAt": "Zobrazeno {{date}}",
     "unread": "Nepřečteno",
-    "summarySelectedSources": "Vybrané zdroje"
+    "summarySelectedSources": "Vybrané zdroje",
+    "selectAsSource": "Použít jako zdroj",
+    "newMessage": "Nová zpráva",
+    "selectAsSourceNamed": "Použít jako zdroj: {{title}}",
+    "sourceSelectionHint": "Zaškrtnutím zpráv vyberete zdroje pro shrnutí.",
+    "summaryTitleLabel": "Nadpis shrnutí (nepovinný)",
+    "summaryContentLabel": "Text shrnutí"
   },
   "user": {
     "menuLabel": "Účet"

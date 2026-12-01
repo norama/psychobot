@@ -7,7 +7,7 @@ import { LockIcon } from '@/ui/icons/LockIcon'
 import { ReceivedIcon } from '@/ui/icons/ReceivedIcon'
 import { SendIcon } from '@/ui/icons/SendIcon'
 import { SummaryIcon } from '@/ui/icons/SummaryIcon'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CopyMessageLinkButton } from './CopyMessageLinkButton'
 import { DeleteMessageDialog } from './DeleteMessageDialog'
@@ -33,6 +33,7 @@ type MessageCardProps = {
   onEditorStateChange: (state: { dirty: boolean; saving: boolean }) => void
   onSend?: () => Promise<void>
   sendDisabled?: boolean
+  sourceControl?: ReactNode
 }
 
 type MessagePreviewProps = Pick<
@@ -118,6 +119,7 @@ export function MessageCard({
   onDelete,
   onSend,
   sendDisabled = false,
+  sourceControl,
 }: MessageCardProps) {
   const { t } = useTranslation()
   const [confirmingDelete, setConfirmingDelete] = useState(false)
@@ -125,116 +127,123 @@ export function MessageCard({
 
   return (
     <div
-      className={`w-full max-w-full rounded-2xl border transition-colors md:max-w-[92%] ${
-        isOwn ? 'ml-auto' : 'mr-auto border-l-4 border-l-brand-500 hover:border-l-brand-700'
-      } ${
-        selected
-          ? `border-brand-700 ring-1 ring-brand-700 ${isOwn ? 'bg-brand-100' : 'bg-white'}`
-          : isOwn
-            ? 'border-brand-200 bg-brand-50 hover:border-brand-500 hover:bg-brand-100'
-            : 'border-brand-300 bg-white hover:border-brand-500'
+      className={`flex w-full max-w-full items-start gap-2 md:max-w-[92%] ${
+        isOwn ? 'ml-auto' : 'mr-auto'
       }`}>
-      {editing ? (
-        <div className='px-4 pb-4'>
-          {isSummary && (
-            <p className='pt-3 text-sm text-brand-700'>{t('messages.editSummaryHint')}</p>
-          )}
+      <div
+        className={`min-w-0 flex-1 rounded-2xl border transition-colors ${
+          isOwn ? '' : 'border-l-4 border-l-brand-500 hover:border-l-brand-700'
+        } ${
+          selected
+            ? `border-brand-700 ring-1 ring-brand-700 ${isOwn ? 'bg-brand-100' : 'bg-white'}`
+            : isOwn
+              ? 'border-brand-200 bg-brand-50 hover:border-brand-500 hover:bg-brand-100'
+              : 'border-brand-300 bg-white hover:border-brand-500'
+        }`}>
+        {editing ? (
+          <div className='px-4 pb-4'>
+            {isSummary && (
+              <p className='pt-3 text-sm text-brand-700'>{t('messages.editSummaryHint')}</p>
+            )}
 
-          {isSource && (
-            <p className='pt-3 text-sm text-brand-700'>{t('messages.editSourceHint')}</p>
-          )}
+            {isSource && (
+              <p className='pt-3 text-sm text-brand-700'>{t('messages.editSourceHint')}</p>
+            )}
 
-          <PreparationEntryComposer
-            initialValue={{ title: message.title, content: message.content }}
-            onSave={onSave}
-            onCancel={onCancel}
-            onStateChange={onEditorStateChange}
-            mode='edit'
-          />
-        </div>
-      ) : (
-        <>
-          <MessagePreview
-            message={message}
-            isOwn={isOwn}
-            isSummary={isSummary}
-            selected={selected}
-            onSelect={onSelect}
-          />
-
-          <div className='flex items-center justify-between gap-3 px-4 pb-3'>
-            <MessageTimestamp message={message} showReadReceipt={isOwn} />
-
-            <div className='flex h-10 shrink-0 items-center gap-2'>
-              {isOwn && message.status !== 'shared' && (
-                <Button
-                  type='button'
-                  variant='secondary'
-                  className={`inline-flex h-10 w-10 items-center justify-center p-2 ${
-                    selected ? 'visible' : 'invisible'
-                  }`}
-                  title={t('messages.send')}
-                  aria-label={t('messages.send')}
-                  disabled={!onSend || sendDisabled || editDisabled}
-                  onClick={() => setConfirmingSend(true)}>
-                  <SendIcon />
-                </Button>
-              )}
-              {isOwn && message.status === 'draft' ? (
-                <div className={`flex gap-2 ${selected ? 'visible' : 'invisible'}`}>
-                  <Button
-                    type='button'
-                    variant='secondary'
-                    className='inline-flex h-10 w-10 items-center justify-center p-2'
-                    title={t('messages.edit')}
-                    aria-label={t('messages.edit')}
-                    disabled={editDisabled}
-                    onClick={onEdit}>
-                    <EditIcon />
-                  </Button>
-
-                  <Button
-                    type='button'
-                    variant='secondary'
-                    className='inline-flex h-10 w-10 items-center justify-center p-2'
-                    title={t('messages.delete')}
-                    aria-label={t('messages.delete')}
-                    disabled={editDisabled}
-                    onClick={() => setConfirmingDelete(true)}>
-                    <DeleteIcon />
-                  </Button>
-                </div>
-              ) : message.status !== 'draft' ? (
-                <span
-                  className='inline-flex h-10 w-10 items-center justify-center text-brand-700'
-                  title={t('messages.locked')}>
-                  <LockIcon />
-                  <span className='sr-only'>{t('messages.locked')}</span>
-                </span>
-              ) : null}
-            </div>
+            <PreparationEntryComposer
+              initialValue={{ title: message.title, content: message.content }}
+              onSave={onSave}
+              onCancel={onCancel}
+              onStateChange={onEditorStateChange}
+              mode='edit'
+            />
           </div>
-        </>
-      )}
+        ) : (
+          <>
+            <MessagePreview
+              message={message}
+              isOwn={isOwn}
+              isSummary={isSummary}
+              selected={selected}
+              onSelect={onSelect}
+            />
 
-      {confirmingSend && onSend && (
-        <SendMessageDialog
-          message={message}
-          isSummary={isSummary}
-          onSend={onSend}
-          onClose={() => setConfirmingSend(false)}
-        />
-      )}
+            <div className='flex items-center justify-between gap-3 px-4 pb-3'>
+              <MessageTimestamp message={message} showReadReceipt={isOwn} />
 
-      {confirmingDelete && (
-        <DeleteMessageDialog
-          message={message}
-          isSummary={isSummary}
-          isSource={isSource}
-          onDelete={onDelete}
-          onClose={() => setConfirmingDelete(false)}
-        />
-      )}
+              <div className='flex h-10 shrink-0 items-center gap-2'>
+                {isOwn && message.status !== 'shared' && (
+                  <Button
+                    type='button'
+                    variant='secondary'
+                    className={`inline-flex h-10 w-10 items-center justify-center p-2 ${
+                      selected ? 'visible' : 'invisible'
+                    }`}
+                    title={t('messages.send')}
+                    aria-label={t('messages.send')}
+                    disabled={!onSend || sendDisabled || editDisabled}
+                    onClick={() => setConfirmingSend(true)}>
+                    <SendIcon />
+                  </Button>
+                )}
+                {isOwn && message.status === 'draft' ? (
+                  <div className={`flex gap-2 ${selected ? 'visible' : 'invisible'}`}>
+                    <Button
+                      type='button'
+                      variant='secondary'
+                      className='inline-flex h-10 w-10 items-center justify-center p-2'
+                      title={t('messages.edit')}
+                      aria-label={t('messages.edit')}
+                      disabled={editDisabled}
+                      onClick={onEdit}>
+                      <EditIcon />
+                    </Button>
+
+                    <Button
+                      type='button'
+                      variant='secondary'
+                      className='inline-flex h-10 w-10 items-center justify-center p-2'
+                      title={t('messages.delete')}
+                      aria-label={t('messages.delete')}
+                      disabled={editDisabled}
+                      onClick={() => setConfirmingDelete(true)}>
+                      <DeleteIcon />
+                    </Button>
+                  </div>
+                ) : message.status !== 'draft' ? (
+                  <span
+                    className='inline-flex h-10 w-10 items-center justify-center text-brand-700'
+                    title={t('messages.locked')}>
+                    <LockIcon />
+                    <span className='sr-only'>{t('messages.locked')}</span>
+                  </span>
+                ) : null}
+              </div>
+            </div>
+          </>
+        )}
+
+        {confirmingSend && onSend && (
+          <SendMessageDialog
+            message={message}
+            isSummary={isSummary}
+            onSend={onSend}
+            onClose={() => setConfirmingSend(false)}
+          />
+        )}
+
+        {confirmingDelete && (
+          <DeleteMessageDialog
+            message={message}
+            isSummary={isSummary}
+            isSource={isSource}
+            onDelete={onDelete}
+            onClose={() => setConfirmingDelete(false)}
+          />
+        )}
+      </div>
+
+      {sourceControl}
     </div>
   )
 }
