@@ -103,6 +103,31 @@ function MessagePreview({ message, isOwn, isSummary, selected, onSelect }: Messa
   )
 }
 
+type MessageEditorProps = Pick<MessageCardProps, 'message' | 'onSave' | 'onCancel'> & {
+  onStateChange: MessageCardProps['onEditorStateChange']
+}
+
+// Mounted only while editing, so each edit starts from the saved message.
+function MessageEditor({ message, onSave, onCancel, onStateChange }: MessageEditorProps) {
+  const [savedValue] = useState<TopicMessageInput>(() => ({
+    title: message.title,
+    content: message.content,
+  }))
+  const [draft, setDraft] = useState<TopicMessageInput>(savedValue)
+
+  return (
+    <PreparationEntryComposer
+      value={draft}
+      onChange={setDraft}
+      savedValue={savedValue}
+      onSave={onSave}
+      onCancel={onCancel}
+      onStateChange={onStateChange}
+      mode='edit'
+    />
+  )
+}
+
 export function MessageCard({
   message,
   isOwn,
@@ -150,12 +175,11 @@ export function MessageCard({
               <p className='pt-3 text-sm text-brand-700'>{t('messages.editSourceHint')}</p>
             )}
 
-            <PreparationEntryComposer
-              initialValue={{ title: message.title, content: message.content }}
+            <MessageEditor
+              message={message}
               onSave={onSave}
               onCancel={onCancel}
               onStateChange={onEditorStateChange}
-              mode='edit'
             />
           </div>
         ) : (

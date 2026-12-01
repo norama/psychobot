@@ -1,24 +1,26 @@
+import type { TopicMessageInput } from '@/db/topicMessages'
 import { Button } from '@/ui/Button'
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 type PreparationEntryComposerProps = {
+  value: TopicMessageInput
+  onChange: (value: TopicMessageInput) => void
+  savedValue?: TopicMessageInput
   titleLabel?: string
   contentLabel?: string
-  initialValue?: {
-    title: string | null
-    content: string
-  }
-  onSave: (input: { title: string | null; content: string }) => Promise<void>
+  onSave: (input: TopicMessageInput) => Promise<void>
   onStateChange: (state: { dirty: boolean; saving: boolean }) => void
   onCancel?: () => void
   mode?: 'create' | 'edit'
 }
 
 export function PreparationEntryComposer({
+  value,
+  onChange,
+  savedValue,
   titleLabel,
   contentLabel,
-  initialValue,
   onSave,
   onStateChange,
   onCancel,
@@ -26,19 +28,13 @@ export function PreparationEntryComposer({
 }: PreparationEntryComposerProps) {
   const { t } = useTranslation()
   const id = useId()
-  const [title, setTitle] = useState(initialValue?.title ?? '')
-  const [content, setContent] = useState(initialValue?.content ?? '')
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
-  const [initialFields] = useState(() => ({
-    title: initialValue?.title ?? '',
-    content: initialValue?.content ?? '',
-  }))
 
-  const dirty =
-    mode === 'edit'
-      ? title !== initialFields.title || content !== initialFields.content
-      : title !== '' || content !== ''
+  const title = value.title ?? ''
+  const savedTitle = mode === 'edit' ? (savedValue?.title ?? '') : ''
+  const savedContent = mode === 'edit' ? (savedValue?.content ?? '') : ''
+  const dirty = title !== savedTitle || value.content !== savedContent
 
   useEffect(() => {
     onStateChange({ dirty, saving })
@@ -57,7 +53,7 @@ export function PreparationEntryComposer({
   }, [dirty, saving])
 
   async function handleSave() {
-    if (saving || !content.trim()) return
+    if (saving || !value.content.trim()) return
 
     setSaving(true)
     setFailed(false)
@@ -65,11 +61,8 @@ export function PreparationEntryComposer({
     try {
       await onSave({
         title: title.trim() || null,
-        content: content.trim(),
+        content: value.content.trim(),
       })
-
-      setTitle('')
-      setContent('')
     } catch (error) {
       console.error('Failed to save preparation entry', error)
       setFailed(true)
@@ -95,7 +88,7 @@ export function PreparationEntryComposer({
           <input
             id={`${id}-title`}
             value={title}
-            onChange={(event) => setTitle(event.target.value)}
+            onChange={(event) => onChange({ ...value, title: event.target.value })}
             className={fieldClass}
           />
         </div>
@@ -108,8 +101,8 @@ export function PreparationEntryComposer({
             id={`${id}-content`}
             rows={4}
             required
-            value={content}
-            onChange={(event) => setContent(event.target.value)}
+            value={value.content}
+            onChange={(event) => onChange({ ...value, content: event.target.value })}
             className={`${fieldClass} field-sizing-content min-h-32 max-h-[60vh] resize-y overflow-y-auto`}
           />
         </div>
@@ -127,7 +120,7 @@ export function PreparationEntryComposer({
             </Button>
           )}
 
-          <Button type='submit' disabled={saving || !content.trim()}>
+          <Button type='submit' disabled={saving || !value.content.trim()}>
             {t(saving ? 'messages.saving' : 'messages.save')}
           </Button>
         </div>

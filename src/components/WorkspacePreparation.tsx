@@ -39,6 +39,8 @@ type EntriesState =
       sources: SummarySource[]
     }
 
+const EMPTY_DRAFT: TopicMessageInput = { title: '', content: '' }
+
 async function loadTopicMessages(
   topicId: string,
   signal: AbortSignal,
@@ -77,6 +79,7 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
     dirty: false,
     saving: false,
   })
+  const [draft, setDraft] = useState<TopicMessageInput>(EMPTY_DRAFT)
   const [sendNotice, setSendNotice] = useState<string | null>(null)
   const [sendRefreshFailed, setSendRefreshFailed] = useState(false)
   const [refreshFailed, setRefreshFailed] = useState(false)
@@ -241,6 +244,7 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
     setLastSavedMessageId(savedMessageId)
     chooseMessage(savedMessageId, { replace: true })
 
+    setDraft(EMPTY_DRAFT)
     setSaved(true)
 
     // Creation succeeded. A refresh failure must not turn it into a failed save,
@@ -546,6 +550,8 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
           </div>
           <div ref={composerRef}>
             <PreparationEntryComposer
+              value={draft}
+              onChange={setDraft}
               onSave={handleSave}
               onStateChange={setComposerState}
               titleLabel={summarySourceIds.length > 0 ? t('messages.summaryTitleLabel') : undefined}
