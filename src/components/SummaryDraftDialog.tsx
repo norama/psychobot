@@ -3,6 +3,7 @@ import { Dialog } from '@/ui/Dialog'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PreparationEntryComposer } from './PreparationEntryComposer'
+import { SummarySourceCard } from './SummarySourceCard'
 
 type SummaryDraftDialogProps = {
   sources: TopicMessage[]
@@ -18,19 +19,7 @@ export function SummaryDraftDialog({ sources, onSave, onCancel }: SummaryDraftDi
   })
   const [cancelling, setCancelling] = useState(false)
   const [cancelFailed, setCancelFailed] = useState(false)
-
-  const [initialValue] = useState(() => {
-    const titles = sources.map((message) => message.title?.trim() || t('messages.untitled'))
-
-    return {
-      title: t('messages.summaryDefaultTitle', {
-        titles: titles.join(', '),
-      }),
-      content: sources
-        .map((message, index) => `${titles[index]}\n\n${message.content}`)
-        .join('\n\n──────────\n\n'),
-    }
-  })
+  const [expandedSourceId, setExpandedSourceId] = useState<string | null>(null)
 
   const busy = composerState.saving || cancelling
 
@@ -59,12 +48,23 @@ export function SummaryDraftDialog({ sources, onSave, onCancel }: SummaryDraftDi
         {t('messages.summaryDraftHint', { count: sources.length })}
       </p>
 
+      <section aria-label={t('messages.summarySelectedSources')} className='mt-4'>
+        <h3 className='text-sm font-semibold'>{t('messages.summarySelectedSources')}</h3>
+
+        <ul className='mt-2 max-h-64 space-y-3 overflow-y-auto p-3'>
+          {sources.map((source) => (
+            <SummarySourceCard
+              key={source.id}
+              source={source}
+              expanded={expandedSourceId === source.id}
+              onSelect={() => setExpandedSourceId(source.id)}
+            />
+          ))}
+        </ul>
+      </section>
+
       <fieldset disabled={cancelling}>
-        <PreparationEntryComposer
-          initialValue={initialValue}
-          onSave={onSave}
-          onStateChange={setComposerState}
-        />
+        <PreparationEntryComposer onSave={onSave} onStateChange={setComposerState} />
       </fieldset>
     </Dialog>
   )

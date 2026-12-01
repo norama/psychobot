@@ -7,11 +7,11 @@ import { LockIcon } from '@/ui/icons/LockIcon'
 import { ReceivedIcon } from '@/ui/icons/ReceivedIcon'
 import { SendIcon } from '@/ui/icons/SendIcon'
 import { SummaryIcon } from '@/ui/icons/SummaryIcon'
-import { MarkdownContent } from '@/ui/MarkdownContent'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CopyMessageLinkButton } from './CopyMessageLinkButton'
 import { DeleteMessageDialog } from './DeleteMessageDialog'
+import { MessageContent } from './MessageContent'
 import { MessageTimestamp } from './MessageTimestamp'
 import { OpenMessageInNewTab } from './OpenMessageInNewTab'
 import { PreparationEntryComposer } from './PreparationEntryComposer'
@@ -97,11 +97,7 @@ function MessagePreview({ message, isOwn, isSummary, selected, onSelect }: Messa
         )}
       </div>
 
-      {message.title && <p className='break-words font-semibold'>{message.title}</p>}
-
-      <div className={collapsed ? 'line-clamp-2' : undefined}>
-        <MarkdownContent>{message.content}</MarkdownContent>
-      </div>
+      <MessageContent title={message.title} content={message.content} collapsed={collapsed} />
     </div>
   )
 }

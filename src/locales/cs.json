@@ -129,7 +129,7 @@
     "cancelSummary": "Zrušit shrnutí",
     "editSummary": "Upravit shrnutí",
     "summaryDefaultTitle": "Shrnutí: {{titles}}",
-    "summaryDraftHint": "Počet zdrojů: {{count}}. Níže je spojený text vybraných zpráv. Upravte jej do podoby shrnutí.",
+    "summaryDraftHint": "Počet vybraných zdrojů: {{count}}. Napište vlastní shrnutí.",
     "cancellingSummary": "Ruším shrnutí…",
     "cancelSummaryFailed": "Rozpracované shrnutí se nepodařilo odstranit. Dialog zůstává otevřený. Zkuste to znovu.",
     "summary": "Shrnutí",
@@ -171,7 +171,8 @@
     "openInNewTab": "Otevřít zprávu na nové kartě",
     "writeMessage": "Napsat zprávu",
     "readAt": "Zobrazeno {{date}}",
-    "unread": "Nepřečteno"
+    "unread": "Nepřečteno",
+    "summarySelectedSources": "Vybrané zdroje"
   },
   "user": {
     "menuLabel": "Účet"

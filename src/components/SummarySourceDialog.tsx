@@ -46,7 +46,7 @@ export function SummarySourceDialog({ candidates, onClose, onSelected }: Summary
             </Button>
           </div>
 
-          <ul className='mt-4 space-y-2'>
+          <ul className='mt-4 max-h-128 space-y-3 overflow-y-auto p-3'>
             {candidates.map((message) => (
               <li key={message.id}>
                 <label className='flex cursor-pointer items-start gap-3 rounded-lg border border-brand-200 p-3 hover:bg-brand-50'>
