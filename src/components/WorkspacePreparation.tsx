@@ -263,6 +263,7 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
 
       console.error('Failed to refresh messages after saving', error)
       setRefreshFailed(true)
+      setState({ status: 'error' })
     }
   }
 
@@ -311,6 +312,7 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
 
       console.error('Failed to refresh messages after editing', error)
       setRefreshFailed(true)
+      setState({ status: 'error' })
     }
   }
 
@@ -471,7 +473,13 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
     state.status === 'loading'
       ? null
       : state.status === 'error'
-        ? t(sendRefreshFailed ? 'messages.sendRefreshFailed' : 'messages.loadFailed')
+        ? t(
+            sendRefreshFailed
+              ? 'messages.sendRefreshFailed'
+              : refreshFailed
+                ? 'messages.refreshFailed'
+                : 'messages.loadFailed',
+          )
         : tree === null
           ? t('messages.invalidTree')
           : messageUnavailable
@@ -604,12 +612,6 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
           {saved && (
             <p role='status' className='mt-3 text-sm text-brand-700'>
               {t('messages.saved')}
-            </p>
-          )}
-
-          {refreshFailed && (
-            <p role='alert' className='mt-3 text-sm'>
-              {t('messages.refreshFailed')}
             </p>
           )}
         </div>
