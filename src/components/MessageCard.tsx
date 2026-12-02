@@ -1,12 +1,14 @@
 import type { TopicMessage, TopicMessageInput } from '@/db/topicMessages'
 import { Badge } from '@/ui/Badge'
 import { Button } from '@/ui/Button'
+import { CopyTextButton } from '@/ui/CopyTextButton'
 import { DeleteIcon } from '@/ui/icons/DeleteIcon'
 import { EditIcon } from '@/ui/icons/EditIcon'
 import { LockIcon } from '@/ui/icons/LockIcon'
 import { ReceivedIcon } from '@/ui/icons/ReceivedIcon'
 import { SendIcon } from '@/ui/icons/SendIcon'
 import { SummaryIcon } from '@/ui/icons/SummaryIcon'
+import { formatMessageText } from '@/util/messageText'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CopyMessageLinkButton } from './CopyMessageLinkButton'
@@ -90,12 +92,16 @@ function MessagePreview({ message, isOwn, isSummary, selected, onSelect }: Messa
           </span>
         </button>
 
-        {message.status === 'shared' && (
-          <div className='flex shrink-0 items-center gap-2'>
-            <OpenMessageInNewTab messageId={message.id} />
-            <CopyMessageLinkButton message={message} variant='quiet' />
-          </div>
-        )}
+        <div className='flex shrink-0 items-center gap-2'>
+          {message.status === 'shared' && (
+            <>
+              <OpenMessageInNewTab messageId={message.id} />
+              <CopyMessageLinkButton message={message} variant='quiet' />
+            </>
+          )}
+
+          <CopyTextButton text={formatMessageText(message)} variant='quiet' />
+        </div>
       </div>
 
       <MessageContent title={message.title} content={message.content} collapsed={collapsed} />
@@ -152,9 +158,9 @@ export function MessageCard({
 
   return (
     <div
-      className={`flex w-full max-w-full items-start gap-2 md:max-w-[92%] ${
-        isOwn ? 'ml-auto' : 'mr-auto'
-      }`}>
+      className={`flex w-full items-start gap-2 ${
+        isSource ? 'max-w-full' : 'max-w-[95%]'
+      } ${isOwn ? 'ml-auto' : 'mr-auto'}`}>
       <div
         className={`min-w-0 flex-1 rounded-2xl border transition-colors ${
           isOwn ? '' : 'border-l-4 border-l-brand-500 hover:border-l-brand-700'

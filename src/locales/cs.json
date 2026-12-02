@@ -5,7 +5,10 @@
   "common": {
     "close": "Zavřít",
     "selectAll": "Vybrat vše",
-    "clearSelection": "Zrušit výběr"
+    "clearSelection": "Zrušit výběr",
+    "copyText": "Kopírovat text",
+    "textCopied": "Text zkopírován.",
+    "copyTextFailed": "Text se nepodařilo zkopírovat."
   },
   "auth": {
     "checking": "Ověřuji přihlášení…",
@@ -178,7 +181,11 @@
     "selectAsSourceNamed": "Použít jako zdroj: {{title}}",
     "sourceSelectionHint": "Zaškrtnutím zpráv vyberete zdroje pro shrnutí.",
     "summaryTitleLabel": "Nadpis shrnutí (nepovinný)",
-    "summaryContentLabel": "Text shrnutí"
+    "summaryContentLabel": "Text shrnutí",
+    "fillFromSources": "Vložit vybrané zdroje",
+    "replaceDraftTitle": "Nahradit rozepsaný text?",
+    "replaceDraftHint": "Text bude nahrazen obsahem vybraných zdrojů. Nadpis zůstane zachován.",
+    "replaceText": "Nahradit text"
   },
   "user": {
     "menuLabel": "Účet"

@@ -68,6 +68,11 @@ function MessageView(props: MessageViewProps) {
   const selected = messageId === selectedMessageId
   const sourceSelectionDisabled = sourceSelection?.disabled === true || editingMessageId !== null
 
+  const isSource = tree.parentById.has(messageId)
+
+  const hasSourceCheckbox =
+    sourceSelection !== undefined && message.created_by === userId && !isSource
+
   useEffect(() => {
     if (!selected) return
 
@@ -101,7 +106,7 @@ function MessageView(props: MessageViewProps) {
           }}
           editing={editingMessageId === messageId}
           editDisabled={editingMessageId !== null}
-          isSource={tree.parentById.has(messageId)}
+          isSource={isSource}
           onEdit={() => onEdit(messageId)}
           onDelete={() => onDelete(messageId)}
           onCancel={onCancelEdit}
@@ -138,7 +143,10 @@ function MessageView(props: MessageViewProps) {
       </div>
 
       {children.length > 0 && (
-        <>
+        <div
+          className={`w-full ${isSource ? '' : 'max-w-[95%]'} ${
+            message.created_by === userId ? 'ml-auto' : 'mr-auto'
+          } ${hasSourceCheckbox ? 'pr-12' : ''}`}>
           <div className='mt-2 flex justify-end'>
             <button
               type='button'
@@ -153,13 +161,13 @@ function MessageView(props: MessageViewProps) {
           </div>
 
           {open && (
-            <ol className='mt-3 space-y-4 border-l-2 border-brand-200 pl-4 md:ml-[8%] md:pl-0'>
+            <ol className='mt-3 space-y-4 border-l-2 border-brand-200 pl-[4%]'>
               {children.map((childId) => (
                 <MessageView {...props} key={childId} messageId={childId} />
               ))}
             </ol>
           )}
-        </>
+        </div>
       )}
     </li>
   )

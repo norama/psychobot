@@ -13,8 +13,11 @@ import {
   type TopicMessage,
   type TopicMessageInput,
 } from '@/db/topicMessages'
+import { Button } from '@/ui/Button'
+import { Dialog } from '@/ui/Dialog'
 import { SelectAllCheckbox } from '@/ui/SelectAllCheckbox'
 import { getStoredMessage, storeMessage } from '@/util/messagePreference'
+import { formatMessageText } from '@/util/messageText'
 import { buildMessageTree } from '@/util/messageTree'
 import { useMessageRead } from '@/util/useMessageRead'
 import { useMessageReadReceipts } from '@/util/useMessageReadReceipts'
@@ -88,6 +91,7 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
   const [summarySourceIds, setSummarySourceIds] = useState<string[]>([])
   const pendingSummaryIdRef = useRef<string | null>(null)
   const composerRef = useRef<HTMLDivElement>(null)
+  const [pendingSourceText, setPendingSourceText] = useState<string | null>(null)
 
   const tree = useMemo(
     () => (state.status === 'ready' ? buildMessageTree(state.entries, state.sources) : null),
@@ -365,7 +369,6 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
       tree === null ||
       message?.created_by !== userId ||
       message.status === 'shared' ||
-      composerState.dirty ||
       composerState.saving ||
       pendingSummaryIdRef.current !== null
     ) {
@@ -436,6 +439,34 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
     setSummarySourceIds([])
   }
 
+  function replaceDraftContent(content: string) {
+    if (composerState.saving) return
+
+    setDraft((current) => ({ ...current, content }))
+    setSaved(false)
+    setPendingSourceText(null)
+  }
+
+  function handleFillFromSources() {
+    if (composerState.saving || summarySourceIds.length === 0) return
+
+    const selectedMessages = summaryCandidates.filter((message) =>
+      summarySourceIds.includes(message.id),
+    )
+
+    if (selectedMessages.length === 0) return
+
+    const content = selectedMessages.map(formatMessageText).join('\n\n---\n\n')
+
+    if (content === draft.content) return
+
+    if (draft.content.length > 0) {
+      setPendingSourceText(content)
+    } else {
+      replaceDraftContent(content)
+    }
+  }
+
   const errorMessage =
     state.status === 'loading'
       ? null
@@ -501,9 +532,7 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
             onUpdate={handleUpdate}
             onDelete={handleDelete}
             onSend={handleSend}
-            sendDisabled={
-              composerState.dirty || composerState.saving || pendingSummaryIdRef.current !== null
-            }
+            sendDisabled={composerState.saving || pendingSummaryIdRef.current !== null}
             onWriteMessage={() => {
               composerRef.current?.scrollIntoView({
                 behavior: 'auto',
@@ -522,7 +551,7 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
       )}
 
       {state.status === 'ready' && tree !== null && !messageUnavailable && (
-        <div className='ml-auto w-full md:max-w-[92%]'>
+        <div className='ml-auto w-full max-w-[95%]'>
           <div className='mt-6 flex flex-wrap items-center justify-between gap-3'>
             <p role='status' className='font-medium'>
               {summarySourceIds.length === 0
@@ -558,6 +587,17 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
               contentLabel={
                 summarySourceIds.length > 0 ? t('messages.summaryContentLabel') : undefined
               }
+              actions={
+                summarySourceIds.length > 0 ? (
+                  <Button
+                    type='button'
+                    variant='secondary'
+                    disabled={composerState.saving}
+                    onClick={handleFillFromSources}>
+                    {t('messages.fillFromSources')}
+                  </Button>
+                ) : undefined
+              }
             />
           </div>
 
@@ -573,6 +613,31 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
             </p>
           )}
         </div>
+      )}
+      {pendingSourceText !== null && (
+        <Dialog
+          title={t('messages.replaceDraftTitle')}
+          onClose={() => setPendingSourceText(null)}
+          showCloseButton={false}>
+          <p>{t('messages.replaceDraftHint')}</p>
+
+          <div className='mt-6 flex flex-wrap justify-end gap-2'>
+            <Button type='button' variant='secondary' onClick={() => setPendingSourceText(null)}>
+              {t('messages.cancel')}
+            </Button>
+
+            <Button
+              type='button'
+              disabled={composerState.saving}
+              onClick={() => {
+                if (pendingSourceText !== null) {
+                  replaceDraftContent(pendingSourceText)
+                }
+              }}>
+              {t('messages.replaceText')}
+            </Button>
+          </div>
+        </Dialog>
       )}
     </section>
   )

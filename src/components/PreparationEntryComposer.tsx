@@ -1,6 +1,6 @@
 import type { TopicMessageInput } from '@/db/topicMessages'
 import { Button } from '@/ui/Button'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 type PreparationEntryComposerProps = {
@@ -13,6 +13,7 @@ type PreparationEntryComposerProps = {
   onStateChange: (state: { dirty: boolean; saving: boolean }) => void
   onCancel?: () => void
   mode?: 'create' | 'edit'
+  actions?: ReactNode
 }
 
 export function PreparationEntryComposer({
@@ -25,6 +26,7 @@ export function PreparationEntryComposer({
   onStateChange,
   onCancel,
   mode = 'create',
+  actions,
 }: PreparationEntryComposerProps) {
   const { t } = useTranslation()
   const id = useId()
@@ -113,7 +115,8 @@ export function PreparationEntryComposer({
           </p>
         )}
 
-        <div className='flex justify-end gap-2'>
+        <div className='flex flex-wrap justify-end gap-2'>
+          {actions}
           {onCancel && (
             <Button type='button' variant='secondary' onClick={onCancel}>
               {t('messages.cancel')}
