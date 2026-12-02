@@ -193,6 +193,7 @@ export function MessageTreeView({
     saving: false,
   })
   const [pendingDiscard, setPendingDiscard] = useState<(() => void) | null>(null)
+  const [showReceived, setShowReceived] = useState(true)
 
   function changeEditor(id: string | null) {
     setEditorState({ dirty: false, saving: false })
@@ -258,11 +259,11 @@ export function MessageTreeView({
     (id) => tree.messagesById.get(id)?.created_by === userId,
   )
 
-  const allSourcesSelected =
-    selectableSourceIds.length > 0 &&
-    selectableSourceIds.every((id) => sourceSelection?.ids.includes(id))
-
   const selectionDisabled = sourceSelection?.disabled === true || editingMessageId !== null
+
+  const visibleRootIds = tree.rootIds.filter(
+    (id) => showReceived || tree.messagesById.get(id)?.created_by === userId,
+  )
 
   return (
     <div className='mt-6'>
@@ -288,7 +289,24 @@ export function MessageTreeView({
         </button>
       </div>
 
-      {tree.rootIds.length === 0 && <p className='text-brand-700'>{t('messages.empty')}</p>}
+      <div className='mb-4 flex flex-wrap items-center gap-4'>
+        <label className='inline-flex cursor-pointer items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-800 hover:bg-brand-100'>
+          <input
+            type='checkbox'
+            checked={showReceived}
+            onChange={(event) => setShowReceived(event.target.checked)}
+            className='h-4 w-4 cursor-pointer accent-brand-700'
+          />
+
+          {t('messages.showReceived')}
+        </label>
+      </div>
+
+      {visibleRootIds.length === 0 && (
+        <p className='text-brand-700'>
+          {t(tree.rootIds.length === 0 ? 'messages.empty' : 'messages.noVisibleMessages')}
+        </p>
+      )}
 
       {sourceSelection && selectableSourceIds.length > 0 && (
         <div className='mb-4 flex items-center justify-end gap-4'>
@@ -315,7 +333,7 @@ export function MessageTreeView({
       )}
 
       <ol className='space-y-4'>
-        {tree.rootIds.map((id) => (
+        {visibleRootIds.map((id) => (
           <MessageView
             key={id}
             messageId={id}

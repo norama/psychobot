@@ -185,7 +185,9 @@
     "fillFromSources": "Vložit vybrané zdroje",
     "replaceDraftTitle": "Nahradit rozepsaný text?",
     "replaceDraftHint": "Text bude nahrazen obsahem vybraných zdrojů. Nadpis zůstane zachován.",
-    "replaceText": "Nahradit text"
+    "replaceText": "Nahradit text",
+    "showReceived": "Zobrazit přijaté zprávy",
+    "noVisibleMessages": "Žádné zprávy k zobrazení."
   },
   "user": {
     "menuLabel": "Účet"
