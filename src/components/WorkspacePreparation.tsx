@@ -27,6 +27,7 @@ import { useTranslation } from 'react-i18next'
 import { MessageTreeView } from './MessageTreeView'
 import { PreparationEntryComposer } from './PreparationEntryComposer'
 import { SharedMessageList } from './SharedMessageList'
+import { SummaryAIAssistant } from './SummaryAIAssistant'
 
 type WorkspacePreparationProps = {
   topicId: string
@@ -103,6 +104,10 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
         .map((id) => tree.messagesById.get(id)!)
         .filter((message) => message.created_by === userId)
     : []
+
+  const selectedSummarySources = summaryCandidates.filter((message) =>
+    summarySourceIds.includes(message.id),
+  )
 
   useEffect(() => {
     const controller = new AbortController()
@@ -586,6 +591,16 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
             )}
           </div>
           <div ref={composerRef}>
+            <SummaryAIAssistant
+              sources={selectedSummarySources}
+              draftLabel={t(
+                summarySourceIds.length > 0
+                  ? 'messages.summaryContentLabel'
+                  : 'messages.entryContent',
+              )}
+              disabled={composerState.saving}
+            />
+
             <PreparationEntryComposer
               value={draft}
               onChange={setDraft}

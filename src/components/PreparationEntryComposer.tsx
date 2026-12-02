@@ -1,5 +1,6 @@
 import type { TopicMessageInput } from '@/db/topicMessages'
 import { Button } from '@/ui/Button'
+import { TextAreaInput } from '@/ui/TextAreaInput'
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -95,19 +96,14 @@ export function PreparationEntryComposer({
           />
         </div>
 
-        <div>
-          <label htmlFor={`${id}-content`} className='text-sm font-medium'>
-            {contentLabel ?? t('messages.entryContent')}
-          </label>
-          <textarea
-            id={`${id}-content`}
-            rows={4}
-            required
-            value={value.content}
-            onChange={(event) => onChange({ ...value, content: event.target.value })}
-            className={`${fieldClass} field-sizing-content min-h-32 max-h-[60vh] resize-y overflow-y-auto`}
-          />
-        </div>
+        <TextAreaInput
+          id={`${id}-content`}
+          label={contentLabel ?? t('messages.entryContent')}
+          required
+          disabled={saving}
+          value={value.content}
+          onChange={(content) => onChange({ ...value, content })}
+        />
 
         {failed && (
           <p role='alert' className='text-sm'>

@@ -1,5 +1,6 @@
 import type { TopicMessageInput } from '@/db/topicMessages'
 import { Button } from '@/ui/Button'
+import { CheckboxPill } from '@/ui/CheckboxPill'
 import { Dialog } from '@/ui/Dialog'
 import { SelectAllCheckbox } from '@/ui/SelectAllCheckbox'
 import type { MessageTree } from '@/util/messageTree'
@@ -290,16 +291,9 @@ export function MessageTreeView({
       </div>
 
       <div className='mb-4 flex flex-wrap items-center gap-4'>
-        <label className='inline-flex cursor-pointer items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-800 hover:bg-brand-100'>
-          <input
-            type='checkbox'
-            checked={showReceived}
-            onChange={(event) => setShowReceived(event.target.checked)}
-            className='h-4 w-4 cursor-pointer accent-brand-700'
-          />
-
+        <CheckboxPill checked={showReceived} onChange={setShowReceived}>
           {t('messages.showReceived')}
-        </label>
+        </CheckboxPill>
       </div>
 
       {visibleRootIds.length === 0 && (

@@ -8,7 +8,8 @@
     "clearSelection": "Zrušit výběr",
     "copyText": "Kopírovat text",
     "textCopied": "Text zkopírován.",
-    "copyTextFailed": "Text se nepodařilo zkopírovat."
+    "copyTextFailed": "Text se nepodařilo zkopírovat.",
+    "clearText": "Vymazat text"
   },
   "auth": {
     "checking": "Ověřuji přihlášení…",
@@ -188,6 +189,14 @@
     "replaceText": "Nahradit text",
     "showReceived": "Zobrazit přijaté zprávy",
     "noVisibleMessages": "Žádné zprávy k zobrazení."
+  },
+  "summaryAI": {
+    "assistance": "Asistence AI",
+    "includeDraft": "Použít i „{{field}}“",
+    "selectedSources": "Vybrané zdroje: {{count}}",
+    "selectSourcesHint": "Vyberte zprávy pomocí zaškrtávacích polí ve stromu.",
+    "instructions": "Pokyny pro AI (nepovinné)",
+    "instructionsPlaceholder": "Například: Zaměř se na obavy před schůzkou."
   },
   "user": {
     "menuLabel": "Účet"
