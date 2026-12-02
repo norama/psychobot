@@ -2,7 +2,9 @@ import { CopyMessageLinkButton } from '@/components/CopyMessageLinkButton'
 import { MessageTimestamp } from '@/components/MessageTimestamp'
 import type { MessageReadReceipt } from '@/db/topicMessages'
 import { getSharedMessage } from '@/db/topicMessages'
+import { CopyTextButton } from '@/ui/CopyTextButton'
 import { MarkdownContent } from '@/ui/MarkdownContent'
+import { formatMessageText } from '@/util/messageText'
 import { useMessageRead } from '@/util/useMessageRead'
 import { useMessageReadReceipts } from '@/util/useMessageReadReceipts'
 import { useCallback, useEffect, useState } from 'react'
@@ -121,16 +123,22 @@ export function MessageScreen({ userId }: { userId: string }) {
       )}
 
       <article className='mt-6 rounded-2xl border border-brand-200 bg-white p-5'>
-        {message.title && (
-          <h2 className='mb-3 break-words text-lg font-semibold'>{message.title}</h2>
-        )}
+        <div className='mb-3 flex items-start gap-3'>
+          {message.title && (
+            <h2 className='min-w-0 flex-1 break-words text-lg font-semibold'>{message.title}</h2>
+          )}
+
+          <div className='ml-auto flex shrink-0 items-center gap-2'>
+            <CopyMessageLinkButton message={message} variant='quiet' />
+
+            <CopyTextButton text={formatMessageText(message)} variant='quiet' />
+          </div>
+        </div>
 
         <MarkdownContent>{message.content}</MarkdownContent>
 
-        <div className='mt-4 flex items-center justify-between gap-3'>
+        <div className='mt-4'>
           <MessageTimestamp message={message} showReadReceipt={message.created_by === userId} />
-
-          <CopyMessageLinkButton message={message} />
         </div>
       </article>
     </section>
