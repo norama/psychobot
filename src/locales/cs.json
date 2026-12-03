@@ -196,7 +196,13 @@
     "selectedSources": "Vybrané zdroje: {{count}}",
     "selectSourcesHint": "Vyberte zprávy pomocí zaškrtávacích polí ve stromu.",
     "instructions": "Pokyny pro AI (nepovinné)",
-    "instructionsPlaceholder": "Například: Zaměř se na obavy před schůzkou."
+    "instructionsPlaceholder": "Například: Zaměř se na obavy před schůzkou.",
+    "generate": "Vygenerovat návrh",
+    "regenerate": "Vygenerovat znovu",
+    "generating": "Vytvářím návrh…",
+    "generateFailed": "Návrh AI se nepodařilo vytvořit. Vaše texty zůstaly zachovány. Zkuste to znovu.",
+    "suggestion": "Návrh AI",
+    "resultSources": "Použité zdroje"
   },
   "user": {
     "menuLabel": "Účet"

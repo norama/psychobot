@@ -592,6 +592,8 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
           </div>
           <div ref={composerRef}>
             <SummaryAIAssistant
+              topicId={topicId}
+              draft={draft}
               sources={selectedSummarySources}
               draftLabel={t(
                 summarySourceIds.length > 0
