@@ -2,22 +2,22 @@ import { db } from "./supabase";
 import type { TopicMessage, TopicMessageInput } from "./topicMessages";
 import { handleError } from "./util";
 
-export type GeneratedSummary = {
+export type GeneratedAIMessage = {
     content: string;
     sources: Pick<TopicMessage, "id" | "title">[];
 };
 
-type GenerateSummaryInput = {
+type GenerateAIMessageInput = {
     topicId: string;
     sourceIds: string[];
     instructions: string;
     draft: TopicMessageInput | null;
 };
 
-export async function generateSummary(
-    input: GenerateSummaryInput,
-): Promise<GeneratedSummary> {
-    const { data, error } = await db.functions.invoke<GeneratedSummary>(
+export async function generateAIMessage(
+    input: GenerateAIMessageInput,
+): Promise<GeneratedAIMessage> {
+    const { data, error } = await db.functions.invoke<GeneratedAIMessage>(
         "generate-ai-message",
         {
             body: {

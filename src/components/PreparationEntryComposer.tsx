@@ -4,7 +4,7 @@ import { TextAreaInput } from '@/ui/TextAreaInput'
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-type PreparationEntryComposerProps = {
+export type PreparationEntryComposerProps = {
   value: TopicMessageInput
   onChange: (value: TopicMessageInput) => void
   savedValue?: TopicMessageInput
@@ -15,6 +15,8 @@ type PreparationEntryComposerProps = {
   onCancel?: () => void
   mode?: 'create' | 'edit'
   actions?: ReactNode
+  disabled?: boolean
+  afterActions?: ReactNode
 }
 
 export function PreparationEntryComposer({
@@ -28,6 +30,8 @@ export function PreparationEntryComposer({
   onCancel,
   mode = 'create',
   actions,
+  disabled = false,
+  afterActions,
 }: PreparationEntryComposerProps) {
   const { t } = useTranslation()
   const id = useId()
@@ -38,6 +42,8 @@ export function PreparationEntryComposer({
   const savedTitle = mode === 'edit' ? (savedValue?.title ?? '') : ''
   const savedContent = mode === 'edit' ? (savedValue?.content ?? '') : ''
   const dirty = title !== savedTitle || value.content !== savedContent
+
+  const busy = saving || disabled
 
   useEffect(() => {
     onStateChange({ dirty, saving })
@@ -56,7 +62,7 @@ export function PreparationEntryComposer({
   }, [dirty, saving])
 
   async function handleSave() {
-    if (saving || !value.content.trim()) return
+    if (busy || !value.content.trim()) return
 
     setSaving(true)
     setFailed(false)
@@ -83,7 +89,7 @@ export function PreparationEntryComposer({
         event.preventDefault()
         void handleSave()
       }}>
-      <fieldset disabled={saving} className='space-y-3'>
+      <fieldset disabled={busy} className='space-y-3'>
         <div>
           <label htmlFor={`${id}-title`} className='text-sm font-medium'>
             {titleLabel ?? t('messages.entryTitle')}
@@ -100,7 +106,7 @@ export function PreparationEntryComposer({
           id={`${id}-content`}
           label={contentLabel ?? t('messages.entryContent')}
           required
-          disabled={saving}
+          disabled={busy}
           value={value.content}
           onChange={(content) => onChange({ ...value, content })}
         />
@@ -119,10 +125,11 @@ export function PreparationEntryComposer({
             </Button>
           )}
 
-          <Button type='submit' disabled={saving || !value.content.trim()}>
+          <Button type='submit' disabled={busy || !value.content.trim()}>
             {t(saving ? 'messages.saving' : 'messages.save')}
           </Button>
         </div>
+        {afterActions}
       </fieldset>
     </form>
   )

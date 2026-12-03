@@ -25,9 +25,8 @@ import { useMessageRoute } from '@/util/useMessageRoute'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MessageTreeView } from './MessageTreeView'
-import { PreparationEntryComposer } from './PreparationEntryComposer'
 import { SharedMessageList } from './SharedMessageList'
-import { SummaryAIAssistant } from './SummaryAIAssistant'
+import { WorkspaceMessageComposer } from './WorkspaceMessageComposer'
 
 type WorkspacePreparationProps = {
   topicId: string
@@ -78,7 +77,6 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
   const { messageId, chooseMessage } = useMessageRoute()
   const [lastSavedMessageId, setLastSavedMessageId] = useState<string | null>(null)
   const [state, setState] = useState<EntriesState>({ status: 'loading' })
-  const [saved, setSaved] = useState(false)
   const [composerState, setComposerState] = useState({
     dirty: false,
     saving: false,
@@ -223,7 +221,6 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
       throw new Error('Message list is not ready')
     }
 
-    setSaved(false)
     setRefreshFailed(false)
 
     let savedMessageId = pendingSummaryIdRef.current
@@ -254,7 +251,6 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
     chooseMessage(savedMessageId, { replace: true })
 
     setDraft(EMPTY_DRAFT)
-    setSaved(true)
 
     // Creation succeeded. A refresh failure must not turn it into a failed save,
     // because retrying creation would produce another entry.
@@ -286,7 +282,6 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
       throw new Error('Message is not editable')
     }
 
-    setSaved(false)
     setRefreshFailed(false)
 
     await updateTopicMessage(id, input)
@@ -305,7 +300,6 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
             ),
           },
     )
-    setSaved(true)
 
     try {
       const { entries, sources } = await loadTopicMessages(topicId, controller.signal)
@@ -339,8 +333,6 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
     if (controller.signal.aborted) return
 
     setSummarySourceIds((current) => current.filter((sourceId) => sourceId !== id))
-
-    setSaved(false)
 
     setState((previous) =>
       previous.status !== 'ready'
@@ -382,7 +374,6 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
       throw new Error('Message is not ready to send')
     }
 
-    setSaved(false)
     setSendNotice(null)
     setSendRefreshFailed(false)
 
@@ -426,7 +417,6 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
       return
     }
 
-    setSaved(false)
     setSummarySourceIds((current) =>
       current.includes(id) ? current.filter((sourceId) => sourceId !== id) : [...current, id],
     )
@@ -435,14 +425,12 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
   function handleSelectAllSources() {
     if (composerState.saving) return
 
-    setSaved(false)
     setSummarySourceIds(summaryCandidates.map((message) => message.id))
   }
 
   function handleClearSources() {
     if (composerState.saving) return
 
-    setSaved(false)
     setSummarySourceIds([])
   }
 
@@ -450,7 +438,6 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
     if (composerState.saving) return
 
     setDraft((current) => ({ ...current, content }))
-    setSaved(false)
     setPendingDraftContent(null)
   }
 
@@ -597,24 +584,14 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
             )}
           </div>
           <div ref={composerRef}>
-            <SummaryAIAssistant
+            <WorkspaceMessageComposer
               topicId={topicId}
-              draft={draft}
               sources={selectedSummarySources}
-              draftLabel={t(
-                summarySourceIds.length > 0
-                  ? 'messages.summaryContentLabel'
-                  : 'messages.entryContent',
-              )}
-              onAccept={(content) => requestDraftReplacement(content)}
-              disabled={composerState.saving}
-            />
-
-            <PreparationEntryComposer
               value={draft}
               onChange={setDraft}
               onSave={handleSave}
               onStateChange={setComposerState}
+              disabled={composerState.saving}
               titleLabel={summarySourceIds.length > 0 ? t('messages.summaryTitleLabel') : undefined}
               contentLabel={
                 summarySourceIds.length > 0 ? t('messages.summaryContentLabel') : undefined
@@ -632,12 +609,6 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
               }
             />
           </div>
-
-          {saved && (
-            <p role='status' className='mt-3 text-sm text-brand-700'>
-              {t('messages.saved')}
-            </p>
-          )}
         </div>
       )}
       {pendingDraftContent !== null && (

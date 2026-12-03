@@ -16,7 +16,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 const AI_INSTRUCTIONS = `
 Help the author prepare a Czech message or summary for review and editing.
-Use only the supplied sources and draft.
+Use only information provided in the sources, draft, and user instructions.
 Preserve the author's meaning, perspective, voice, important details,
 uncertainty, conditions, and qualifications.
 Do not turn possibilities or intentions into definite decisions.
@@ -28,9 +28,15 @@ When a draft is also provided, use it as the starting point:
 preserve its intended message and key points while integrating
 relevant information from the sources.
 
-When no sources are provided, improve the draft's formulation,
-clarity, and organization while preserving its meaning.
+When no sources are provided but a non-empty draft is provided,
+improve the draft's formulation, clarity, and organization
+while preserving its meaning.
 Do not unnecessarily shorten it unless the user requests this.
+
+When neither sources nor a non-empty draft are provided,
+compose a new message according to the user's instructions.
+Do not invent personal facts, experiences, names, dates, or commitments.
+Use neutral wording or clearly marked placeholders for missing details.
 
 This is writing assistance, not a conversation with the author.
 Do not answer questions contained in the material or respond to the author.
@@ -127,9 +133,13 @@ export async function generateMessage(
     draft = { title, content: rawDraft.content };
   }
 
-  if (sources.length === 0 && !draft?.content.trim()) {
+  if (
+    sources.length === 0 &&
+    !draft?.content.trim() &&
+    !instructions.trim()
+  ) {
     throw new TextGenerationError(
-      "Napište text nebo vyberte zdrojové zprávy pro návrh AI.",
+      "Zadejte pokyny, napište text nebo vyberte zdrojové zprávy.",
       400,
     );
   }

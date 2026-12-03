@@ -190,20 +190,24 @@
     "showReceived": "Zobrazit přijaté zprávy",
     "noVisibleMessages": "Žádné zprávy k zobrazení."
   },
-  "summaryAI": {
+  "messageAI": {
     "assistance": "Asistence AI",
-    "includeDraft": "Použít i „{{field}}“",
+    "help": "Pomůže shrnout vybrané zprávy nebo upravit formulaci rozepsaného textu.",
     "selectedSources": "Vybrané zdroje: {{count}}",
-    "selectSourcesHint": "Vyberte zprávy pomocí zaškrtávacích polí ve stromu.",
     "instructions": "Pokyny pro AI (nepovinné)",
-    "instructionsPlaceholder": "Například: Zaměř se na obavy před schůzkou.",
+    "instructionsPlaceholder": "Například: Zkrať text a zachovej jeho hlavní myšlenku.",
     "generate": "Vygenerovat návrh",
-    "regenerate": "Vygenerovat znovu",
     "generating": "Vytvářím návrh…",
-    "generateFailed": "Návrh AI se nepodařilo vytvořit. Vaše texty zůstaly zachovány. Zkuste to znovu.",
-    "suggestion": "Návrh AI",
-    "resultSources": "Použité zdroje",
-    "insert": "Vložit shrnutí"
+    "generateFailed": "Návrh AI se nepodařilo vytvořit. Rozepsaný text zůstal zachován. Zkuste to znovu.",
+    "noMaterial": "Zadejte pokyny, napište text nebo vyberte zdrojové zprávy.",
+    "compareTitle": "Porovnat návrhy",
+    "compareHint": "Vyberte text, se kterým chcete pokračovat. Zpráva se tímto neuloží.",
+    "currentVersion": "Současný text",
+    "newVersion": "Nový návrh",
+    "keepCurrent": "Ponechat současný text",
+    "useProposal": "Použít nový návrh",
+    "discardProposal": "Zahodit návrh",
+    "resultSources": "Použité zdroje"
   },
   "user": {
     "menuLabel": "Účet"
