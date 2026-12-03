@@ -24,7 +24,6 @@ function parseSourceRequest(body: unknown): SourceRequest | null {
     !UUID.test(body.topic_id) ||
     !("source_ids" in body) ||
     !Array.isArray(body.source_ids) ||
-    body.source_ids.length === 0 ||
     body.source_ids.length > MAX_SOURCES
   ) {
     return null;
@@ -70,7 +69,8 @@ export default {
     if (!input) {
       return jsonResponse(
         {
-          message: "Zadejte platné téma a 1 až 30 různých zdrojových zpráv.",
+          message:
+            "Zadejte platné téma a seznam nejvýše 30 různých zdrojových zpráv.",
         },
         400,
       );
@@ -97,41 +97,43 @@ export default {
       );
     }
 
-    // Load only the caller's own messages from this topic.
-    // Shared messages by the other participant are excluded too.
-    const { data: messages, error: messagesError } = await ctx.supabase
-      .from("topic_messages")
-      .select("id, title, content")
-      .eq("topic_id", input.topicId)
-      .eq("created_by", userId)
-      .in("id", input.sourceIds)
-      .overrideTypes<SourceMessage[], { merge: false }>();
+    let orderedMessages: SourceMessage[] = [];
 
-    if (messagesError || messages === null) {
-      return jsonResponse(
-        { message: "Nepodařilo se načíst zdrojové zprávy." },
-        500,
+    if (input.sourceIds.length > 0) {
+      // Load only the caller's own messages from this topic.
+      const { data: messages, error: messagesError } = await ctx.supabase
+        .from("topic_messages")
+        .select("id, title, content")
+        .eq("topic_id", input.topicId)
+        .eq("created_by", userId)
+        .in("id", input.sourceIds)
+        .overrideTypes<SourceMessage[], { merge: false }>();
+
+      if (messagesError || messages === null) {
+        return jsonResponse(
+          { message: "Nepodařilo se načíst zdrojové zprávy." },
+          500,
+        );
+      }
+
+      if (messages.length !== input.sourceIds.length) {
+        return jsonResponse(
+          {
+            message:
+              "Některé zdrojové zprávy nejsou dostupné. Obnovte seznam zpráv a zkontrolujte výběr.",
+          },
+          404,
+        );
+      }
+
+      const messagesById = new Map(
+        messages.map((message) => [message.id, message]),
+      );
+
+      orderedMessages = input.sourceIds.map(
+        (id) => messagesById.get(id)!,
       );
     }
-
-    // Reject the whole request if any requested source is unavailable.
-    if (messages.length !== input.sourceIds.length) {
-      return jsonResponse(
-        {
-          message:
-            "Některé zdrojové zprávy nejsou dostupné. Obnovte seznam zpráv a zkontrolujte výběr.",
-        },
-        404,
-      );
-    }
-
-    const messagesById = new Map(
-      messages.map((message) => [message.id, message]),
-    );
-
-    const orderedMessages = input.sourceIds.map(
-      (id) => messagesById.get(id)!,
-    );
 
     try {
       const content = await generateSummary(orderedMessages, body);
