@@ -2,6 +2,7 @@ import { generateSummary, type GeneratedSummary } from '@/db/summaryAI'
 import type { TopicMessage, TopicMessageInput } from '@/db/topicMessages'
 import { Button } from '@/ui/Button'
 import { CheckboxPill } from '@/ui/CheckboxPill'
+import { CopyTextButton } from '@/ui/CopyTextButton'
 import { MarkdownContent } from '@/ui/MarkdownContent'
 import { TextAreaInput } from '@/ui/TextAreaInput'
 import { useEffect, useId, useRef, useState } from 'react'
@@ -12,6 +13,7 @@ type SummaryAIAssistantProps = {
   sources: Pick<TopicMessage, 'id' | 'title'>[]
   draft: TopicMessageInput
   draftLabel: string
+  onAccept: (content: string) => void
   disabled?: boolean
 }
 
@@ -20,6 +22,7 @@ export function SummaryAIAssistant({
   sources,
   draft,
   draftLabel,
+  onAccept,
   disabled = false,
 }: SummaryAIAssistantProps) {
   const { t } = useTranslation()
@@ -150,7 +153,11 @@ export function SummaryAIAssistant({
 
           {suggestion && (
             <div className='mt-6 border-t border-brand-200 pt-4'>
-              <h4 className='font-semibold'>{t('summaryAI.suggestion')}</h4>
+              <div className='flex items-start justify-between gap-3'>
+                <h4 className='font-semibold'>{t('summaryAI.suggestion')}</h4>
+
+                <CopyTextButton text={suggestion.content} variant='quiet' />
+              </div>
 
               <p className='mt-2 break-words text-sm text-brand-700'>
                 {t('summaryAI.resultSources')}
@@ -162,6 +169,14 @@ export function SummaryAIAssistant({
 
               <div className='mt-3 max-h-[60vh] overflow-y-auto p-3'>
                 <MarkdownContent>{suggestion.content}</MarkdownContent>
+              </div>
+              <div className='mt-4 flex justify-end'>
+                <Button
+                  type='button'
+                  disabled={busy || !suggestion.content.trim()}
+                  onClick={() => onAccept(suggestion.content)}>
+                  {t('summaryAI.insert')}
+                </Button>
               </div>
             </div>
           )}

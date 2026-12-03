@@ -92,7 +92,7 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
   const [summarySourceIds, setSummarySourceIds] = useState<string[]>([])
   const pendingSummaryIdRef = useRef<string | null>(null)
   const composerRef = useRef<HTMLDivElement>(null)
-  const [pendingSourceText, setPendingSourceText] = useState<string | null>(null)
+  const [pendingDraftContent, setPendingDraftContent] = useState<string | null>(null)
 
   const tree = useMemo(
     () => (state.status === 'ready' ? buildMessageTree(state.entries, state.sources) : null),
@@ -451,7 +451,17 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
 
     setDraft((current) => ({ ...current, content }))
     setSaved(false)
-    setPendingSourceText(null)
+    setPendingDraftContent(null)
+  }
+
+  function requestDraftReplacement(content: string) {
+    if (composerState.saving || content === draft.content) return
+
+    if (draft.content.length > 0) {
+      setPendingDraftContent(content)
+    } else {
+      replaceDraftContent(content)
+    }
   }
 
   function handleFillFromSources() {
@@ -467,11 +477,7 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
 
     if (content === draft.content) return
 
-    if (draft.content.length > 0) {
-      setPendingSourceText(content)
-    } else {
-      replaceDraftContent(content)
-    }
+    requestDraftReplacement(content)
   }
 
   const errorMessage =
@@ -600,6 +606,7 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
                   ? 'messages.summaryContentLabel'
                   : 'messages.entryContent',
               )}
+              onAccept={(content) => requestDraftReplacement(content)}
               disabled={composerState.saving}
             />
 
@@ -633,15 +640,15 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
           )}
         </div>
       )}
-      {pendingSourceText !== null && (
+      {pendingDraftContent !== null && (
         <Dialog
           title={t('messages.replaceDraftTitle')}
-          onClose={() => setPendingSourceText(null)}
+          onClose={() => setPendingDraftContent(null)}
           showCloseButton={false}>
           <p>{t('messages.replaceDraftHint')}</p>
 
           <div className='mt-6 flex flex-wrap justify-end gap-2'>
-            <Button type='button' variant='secondary' onClick={() => setPendingSourceText(null)}>
+            <Button type='button' variant='secondary' onClick={() => setPendingDraftContent(null)}>
               {t('messages.cancel')}
             </Button>
 
@@ -649,8 +656,8 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
               type='button'
               disabled={composerState.saving}
               onClick={() => {
-                if (pendingSourceText !== null) {
-                  replaceDraftContent(pendingSourceText)
+                if (pendingDraftContent !== null) {
+                  replaceDraftContent(pendingDraftContent)
                 }
               }}>
               {t('messages.replaceText')}

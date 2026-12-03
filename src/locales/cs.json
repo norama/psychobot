@@ -202,7 +202,8 @@
     "generating": "Vytvářím návrh…",
     "generateFailed": "Návrh AI se nepodařilo vytvořit. Vaše texty zůstaly zachovány. Zkuste to znovu.",
     "suggestion": "Návrh AI",
-    "resultSources": "Použité zdroje"
+    "resultSources": "Použité zdroje",
+    "insert": "Vložit shrnutí"
   },
   "user": {
     "menuLabel": "Účet"
