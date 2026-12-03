@@ -18,7 +18,7 @@ export async function generateSummary(
     input: GenerateSummaryInput,
 ): Promise<GeneratedSummary> {
     const { data, error } = await db.functions.invoke<GeneratedSummary>(
-        "generate-summary",
+        "generate-ai-message",
         {
             body: {
                 topic_id: input.topicId,

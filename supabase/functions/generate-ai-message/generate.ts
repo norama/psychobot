@@ -3,10 +3,10 @@ type SourceMaterial = {
   content: string;
 };
 
-export class SummaryGenerationError extends Error {
+export class TextGenerationError extends Error {
   constructor(message: string, public readonly status: number) {
     super(message);
-    this.name = "SummaryGenerationError";
+    this.name = "TextGenerationError";
   }
 }
 
@@ -14,7 +14,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-const SUMMARY_INSTRUCTIONS = `
+const AI_INSTRUCTIONS = `
 Help the author prepare a Czech message or summary for review and editing.
 Use only the supplied sources and draft.
 Preserve the author's meaning, perspective, voice, important details,
@@ -80,18 +80,18 @@ function readOutputText(body: unknown): string | null {
   return parts.join("\n\n").trim() || null;
 }
 
-export async function generateSummary(
+export async function generateMessage(
   sources: SourceMaterial[],
   body: unknown,
 ): Promise<string> {
   if (!isRecord(body)) {
-    throw new SummaryGenerationError("Neplatný požadavek.", 400);
+    throw new TextGenerationError("Neplatný požadavek.", 400);
   }
 
   const instructions = body.instructions ?? "";
 
   if (typeof instructions !== "string" || instructions.length > 4_000) {
-    throw new SummaryGenerationError(
+    throw new TextGenerationError(
       "Pokyny pro AI mohou obsahovat nejvýše 4 000 znaků.",
       400,
     );
@@ -106,7 +106,7 @@ export async function generateSummary(
       typeof rawDraft.content !== "string" ||
       rawDraft.content.length > 20_000
     ) {
-      throw new SummaryGenerationError(
+      throw new TextGenerationError(
         "Rozepsaný text musí být text o délce nejvýše 20 000 znaků.",
         400,
       );
@@ -118,7 +118,7 @@ export async function generateSummary(
       title !== null &&
       (typeof title !== "string" || title.length > 2_000)
     ) {
-      throw new SummaryGenerationError(
+      throw new TextGenerationError(
         "Nadpis může obsahovat nejvýše 2 000 znaků.",
         400,
       );
@@ -128,7 +128,7 @@ export async function generateSummary(
   }
 
   if (sources.length === 0 && !draft?.content.trim()) {
-    throw new SummaryGenerationError(
+    throw new TextGenerationError(
       "Napište text nebo vyberte zdrojové zprávy pro návrh AI.",
       400,
     );
@@ -141,7 +141,7 @@ export async function generateSummary(
   });
 
   if (material.length > 60_000) {
-    throw new SummaryGenerationError(
+    throw new TextGenerationError(
       "Podklady pro AI jsou příliš dlouhé. Vyberte méně zpráv nebo zkraťte rozepsaný text.",
       400,
     );
@@ -151,7 +151,7 @@ export async function generateSummary(
   const model = Deno.env.get("OPENAI_SUMMARY_MODEL")?.trim();
 
   if (!apiKey || !model) {
-    throw new SummaryGenerationError(
+    throw new TextGenerationError(
       "Asistence AI není správně nakonfigurována.",
       500,
     );
@@ -172,7 +172,7 @@ export async function generateSummary(
         store: false,
         reasoning: { effort: "low" },
         max_output_tokens: 4_096,
-        instructions: SUMMARY_INSTRUCTIONS,
+        instructions: AI_INSTRUCTIONS,
         input: [{ role: "user", content: material }],
       }),
     });
@@ -185,7 +185,7 @@ export async function generateSummary(
         requestId: response.headers.get("x-request-id"),
       });
 
-      throw new SummaryGenerationError(
+      throw new TextGenerationError(
         response.status === 429
           ? "AI je nyní vytížená nebo byl překročen limit služby. Zkuste to později."
           : "Návrh AI se nepodařilo vytvořit. Zkuste to znovu.",
@@ -197,7 +197,7 @@ export async function generateSummary(
     const content = readOutputText(result);
 
     if (!content) {
-      throw new SummaryGenerationError(
+      throw new TextGenerationError(
         "AI nevrátila úplný text návrhu. Zkuste upravit pokyny nebo vybrat méně zdrojů.",
         502,
       );
@@ -205,9 +205,9 @@ export async function generateSummary(
 
     return content;
   } catch (error) {
-    if (error instanceof SummaryGenerationError) throw error;
+    if (error instanceof TextGenerationError) throw error;
 
-    throw new SummaryGenerationError(
+    throw new TextGenerationError(
       signal.aborted
         ? "Vytváření návrhu trvalo příliš dlouho. Zkuste to znovu."
         : "Nepodařilo se spojit se službou AI. Zkuste to znovu.",

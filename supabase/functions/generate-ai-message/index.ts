@@ -1,5 +1,5 @@
 import { withSupabase } from "@supabase/server";
-import { generateSummary, SummaryGenerationError } from "./generate.ts";
+import { generateMessage, TextGenerationError } from "./generate.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_SOURCES = 30;
@@ -136,14 +136,14 @@ export default {
     }
 
     try {
-      const content = await generateSummary(orderedMessages, body);
+      const content = await generateMessage(orderedMessages, body);
 
       return jsonResponse({
         content,
         sources: orderedMessages.map(({ id, title }) => ({ id, title })),
       });
     } catch (error) {
-      if (error instanceof SummaryGenerationError) {
+      if (error instanceof TextGenerationError) {
         return jsonResponse({ message: error.message }, error.status);
       }
 
