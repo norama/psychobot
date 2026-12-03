@@ -1,6 +1,7 @@
 import type { TopicMessage } from '@/db/topicMessages'
 import { AppLink } from '@/ui/AppLink'
 import { Badge } from '@/ui/Badge'
+import { getMessageLabel } from '@/util/messageText'
 import { getMessageUrl } from '@/util/messageUrl'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -75,7 +76,7 @@ export function SharedMessageList({ title, emptyText, messages, isOwn }: SharedM
                             target='_blank'
                             rel='noopener noreferrer'
                             className='break-words font-medium'>
-                            {message.title || t('messages.untitled')}
+                            {getMessageLabel(message, t('messages.untitled'))}
                           </AppLink>
 
                           {!isOwn && message.read_at === null && (

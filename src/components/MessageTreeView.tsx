@@ -3,6 +3,7 @@ import { Button } from '@/ui/Button'
 import { CheckboxPill } from '@/ui/CheckboxPill'
 import { Dialog } from '@/ui/Dialog'
 import { SelectAllCheckbox } from '@/ui/SelectAllCheckbox'
+import { getMessageLabel } from '@/util/messageText'
 import type { MessageTree } from '@/util/messageTree'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -122,7 +123,7 @@ function MessageView(props: MessageViewProps) {
             sourceSelection && message.created_by === userId && !tree.parentById.has(messageId) ? (
               <label
                 title={t('messages.selectAsSourceNamed', {
-                  title: message.title?.trim() || t('messages.untitled'),
+                  title: getMessageLabel(message, t('messages.untitled')),
                 })}
                 className={`flex h-11 w-10 shrink-0 items-center justify-center rounded-lg ${
                   sourceSelectionDisabled ? 'cursor-default' : 'cursor-pointer hover:bg-brand-100'
@@ -130,7 +131,7 @@ function MessageView(props: MessageViewProps) {
                 <input
                   type='checkbox'
                   aria-label={t('messages.selectAsSourceNamed', {
-                    title: message.title?.trim() || t('messages.untitled'),
+                    title: getMessageLabel(message, t('messages.untitled')),
                   })}
                   checked={sourceSelection.ids.includes(messageId)}
                   disabled={sourceSelectionDisabled}

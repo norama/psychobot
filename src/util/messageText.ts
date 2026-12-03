@@ -11,3 +11,15 @@ export function formatMessageText(message: TopicMessageInput): string {
 
     return `**${escapedTitle}**\n${message.content}`;
 }
+
+export function getMessageLabel(
+    message: TopicMessageInput,
+    defaultLabel: string,
+) {
+    const content = message.content.replace(/\s+/g, " ").trim();
+    const excerpt = content.length > 80
+        ? `${content.slice(0, 80).trimEnd()}…`
+        : content;
+
+    return message.title?.trim() || excerpt || defaultLabel;
+}

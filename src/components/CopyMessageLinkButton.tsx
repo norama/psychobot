@@ -1,6 +1,7 @@
 import type { TopicMessage } from '@/db/topicMessages'
 import { Button } from '@/ui/Button'
 import { CopyLinkIcon } from '@/ui/icons/CopyLinkIcon'
+import { getMessageLabel } from '@/util/messageText'
 import { getMessageUrl } from '@/util/messageUrl'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -23,7 +24,7 @@ export function CopyMessageLinkButton({
     setStatus('copying')
 
     const url = getMessageUrl(message.id)
-    const label = message.title?.trim() || new URL(url).pathname
+    const label = getMessageLabel(message, t('messages.openMessage'))
 
     // Escape Markdown formatting characters in the title.
     const escapedLabel = ['\\', '`', '*', '_', '[', ']', '<', '>', '~'].reduce(

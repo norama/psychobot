@@ -188,7 +188,8 @@
     "replaceDraftHint": "Text bude nahrazen obsahem vybraných zdrojů. Nadpis zůstane zachován.",
     "replaceText": "Nahradit text",
     "showReceived": "Zobrazit přijaté zprávy",
-    "noVisibleMessages": "Žádné zprávy k zobrazení."
+    "noVisibleMessages": "Žádné zprávy k zobrazení.",
+    "openMessage": "Otevřít zprávu"
   },
   "messageAI": {
     "assistance": "Asistence AI",

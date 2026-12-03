@@ -3,6 +3,7 @@ import type { TopicMessage } from '@/db/topicMessages'
 import { Button } from '@/ui/Button'
 import { CheckboxPill } from '@/ui/CheckboxPill'
 import { TextAreaInput } from '@/ui/TextAreaInput'
+import { getMessageLabel } from '@/util/messageText'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MessageProposalDialog } from './MessageProposalDialog'
@@ -13,7 +14,7 @@ import {
 
 type WorkspaceMessageComposerProps = Omit<PreparationEntryComposerProps, 'afterActions'> & {
   topicId: string
-  sources: Pick<TopicMessage, 'id' | 'title'>[]
+  sources: Pick<TopicMessage, 'id' | 'title' | 'content'>[]
 }
 
 export function WorkspaceMessageComposer({
@@ -116,7 +117,7 @@ export function WorkspaceMessageComposer({
                   <ul className='mt-2 max-h-32 list-disc space-y-1 overflow-y-auto pl-5 text-sm'>
                     {sources.map((source) => (
                       <li key={source.id} className='break-words'>
-                        {source.title?.trim() || t('messages.untitled')}
+                        {getMessageLabel(source, t('messages.untitled'))}
                       </li>
                     ))}
                   </ul>

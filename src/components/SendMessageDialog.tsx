@@ -1,6 +1,7 @@
 import type { TopicMessage } from '@/db/topicMessages'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
+import { getMessageLabel } from '@/util/messageText'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -39,7 +40,9 @@ export function SendMessageDialog({ message, isSummary, onSend, onClose }: SendM
       onClose={onClose}
       dismissible={!sending}
       showCloseButton={false}>
-      <p className='mb-3 break-words font-semibold'>{message.title || t('messages.untitled')}</p>
+      <p className='mb-3 break-words font-semibold'>
+        {getMessageLabel(message, t('messages.untitled'))}
+      </p>
 
       <p>{t('messages.sendHint')}</p>
 
