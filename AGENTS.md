@@ -37,7 +37,9 @@
 - Sharing reviewed content does not implicitly share private sources
   or attached conversations.
 - Preserve finalization and immutability guarantees.
-- AI generation alone must not save, send, or finalize user content.
+- AI writing proposals must not automatically save, send, or finalize messages.
+- Explicit chat submission persists user and assistant turns. Chat activity
+  must not automatically overwrite, share, or finalize the node's title/text.
 - Failed operations must preserve unsaved user input.
 
 ## Execution and verification
