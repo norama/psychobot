@@ -1,6 +1,7 @@
 import type { TopicMessage, TopicMessageInput } from '@/db/topicMessages'
 import { Badge } from '@/ui/Badge'
 import { Button } from '@/ui/Button'
+import { CheckboxPill } from '@/ui/CheckboxPill'
 import { CopyTextButton } from '@/ui/CopyTextButton'
 import { DeleteIcon } from '@/ui/icons/DeleteIcon'
 import { EditIcon } from '@/ui/icons/EditIcon'
@@ -9,11 +10,14 @@ import { ReceivedIcon } from '@/ui/icons/ReceivedIcon'
 import { SendIcon } from '@/ui/icons/SendIcon'
 import { SummaryIcon } from '@/ui/icons/SummaryIcon'
 import { formatMessageText } from '@/util/messageText'
+import { useMessageAIAssistant } from '@/util/useMessageAIAssistant'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CopyMessageLinkButton } from './CopyMessageLinkButton'
 import { DeleteMessageDialog } from './DeleteMessageDialog'
+import { MessageAIAssistance } from './MessageAIAssistance'
 import { MessageContent } from './MessageContent'
+import { MessageProposalDialog } from './MessageProposalDialog'
 import { MessageTimestamp } from './MessageTimestamp'
 import { OpenMessageInNewTab } from './OpenMessageInNewTab'
 import { PreparationEntryComposer } from './PreparationEntryComposer'
@@ -21,8 +25,10 @@ import { SendMessageDialog } from './SendMessageDialog'
 
 type MessageCardProps = {
   message: TopicMessage
+  topicId: string
   isOwn: boolean
   isSummary: boolean
+  summarySources: Pick<TopicMessage, 'id' | 'title' | 'content'>[]
   selected: boolean
   onSelect: () => void
   editing: boolean
@@ -109,35 +115,84 @@ function MessagePreview({ message, isOwn, isSummary, selected, onSelect }: Messa
   )
 }
 
-type MessageEditorProps = Pick<MessageCardProps, 'message' | 'onSave' | 'onCancel'> & {
+type MessageEditorProps = Pick<
+  MessageCardProps,
+  'message' | 'topicId' | 'summarySources' | 'onSave' | 'onCancel'
+> & {
   onStateChange: MessageCardProps['onEditorStateChange']
 }
 
 // Mounted only while editing, so each edit starts from the saved message.
-function MessageEditor({ message, onSave, onCancel, onStateChange }: MessageEditorProps) {
+// AI assistance here uses the current edit buffer and the message's own
+// existing summary sources, never the composer's source selection.
+function MessageEditor({
+  message,
+  topicId,
+  summarySources,
+  onSave,
+  onCancel,
+  onStateChange,
+}: MessageEditorProps) {
+  const { t } = useTranslation()
   const [savedValue] = useState<TopicMessageInput>(() => ({
     title: message.title,
     content: message.content,
   }))
   const [draft, setDraft] = useState<TopicMessageInput>(savedValue)
+  const assistant = useMessageAIAssistant({
+    topicId,
+    sources: summarySources,
+    value: draft,
+    onChange: setDraft,
+  })
 
   return (
-    <PreparationEntryComposer
-      value={draft}
-      onChange={setDraft}
-      savedValue={savedValue}
-      onSave={onSave}
-      onCancel={onCancel}
-      onStateChange={onStateChange}
-      mode='edit'
-    />
+    <>
+      <PreparationEntryComposer
+        value={draft}
+        onChange={setDraft}
+        savedValue={savedValue}
+        onSave={onSave}
+        onCancel={onCancel}
+        onStateChange={onStateChange}
+        mode='edit'
+        disabled={assistant.busy}
+        afterActions={
+          assistant.enabled ? (
+            <MessageAIAssistance sources={summarySources} assistant={assistant} />
+          ) : undefined
+        }
+        actions={
+          <div className='mr-auto self-center'>
+            <CheckboxPill
+              checked={assistant.enabled}
+              onChange={assistant.setEnabled}
+              disabled={assistant.busy}>
+              {t('messageAI.assistance')}
+            </CheckboxPill>
+          </div>
+        }
+      />
+
+      {assistant.proposal && (
+        <MessageProposalDialog
+          currentContent={draft.content}
+          proposal={assistant.proposal}
+          disabled={assistant.disabled || assistant.generating}
+          onClose={assistant.closeProposal}
+          onAccept={assistant.acceptProposal}
+        />
+      )}
+    </>
   )
 }
 
 export function MessageCard({
   message,
+  topicId,
   isOwn,
   isSummary,
+  summarySources,
   selected,
   onSelect,
   editing,
@@ -183,6 +238,8 @@ export function MessageCard({
 
             <MessageEditor
               message={message}
+              topicId={topicId}
+              summarySources={summarySources}
               onSave={onSave}
               onCancel={onCancel}
               onStateChange={onEditorStateChange}

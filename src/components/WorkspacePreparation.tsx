@@ -529,6 +529,7 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
         tree !== null && (
           <MessageTreeView
             tree={tree}
+            topicId={topicId}
             userId={userId}
             selectedMessageId={messageId}
             onSelect={(id: string | null) => {

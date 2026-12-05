@@ -9,8 +9,7 @@ const base =
 const variants = {
   primary: 'border-brand-700 bg-brand-700 text-white enabled:hover:bg-brand-800',
   secondary: 'border-brand-700 bg-white text-brand-800 enabled:hover:bg-brand-50',
-  quiet:
-    'border-transparent bg-brand-200 text-brand-800 enabled:hover:bg-brand-300 hover:bg-brand-300',
+  quiet: 'border-transparent bg-brand-200 text-brand-800 enabled:hover:bg-brand-300',
 }
 
 export function buttonClassName(

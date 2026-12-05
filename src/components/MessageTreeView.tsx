@@ -11,6 +11,7 @@ import { MessageCard } from './MessageCard'
 
 type MessageTreeViewProps = {
   tree: MessageTree
+  topicId: string
   userId: string
   selectedMessageId: string | null
   onSelect: (messageId: string | null) => void
@@ -42,6 +43,7 @@ type MessageViewProps = MessageTreeViewProps & {
 function MessageView(props: MessageViewProps) {
   const {
     tree,
+    topicId,
     userId,
     selectedMessageId,
     onSelect,
@@ -71,6 +73,7 @@ function MessageView(props: MessageViewProps) {
   const sourceSelectionDisabled = sourceSelection?.disabled === true || editingMessageId !== null
 
   const isSource = tree.parentById.has(messageId)
+  const summarySources = children.map((sourceId) => tree.messagesById.get(sourceId)!)
 
   const hasSourceCheckbox =
     sourceSelection !== undefined && message.created_by === userId && !isSource
@@ -99,8 +102,10 @@ function MessageView(props: MessageViewProps) {
       <div ref={cardRef}>
         <MessageCard
           message={message}
+          topicId={topicId}
           isOwn={message.created_by === userId}
           isSummary={children.length > 0}
+          summarySources={summarySources}
           selected={selected}
           onSelect={() => {
             selectedByClickRef.current = true
@@ -177,6 +182,7 @@ function MessageView(props: MessageViewProps) {
 
 export function MessageTreeView({
   tree,
+  topicId,
   userId,
   selectedMessageId,
   onSelect,
@@ -333,6 +339,7 @@ export function MessageTreeView({
             key={id}
             messageId={id}
             tree={tree}
+            topicId={topicId}
             userId={userId}
             selectedMessageId={selectedMessageId}
             onSelect={onSelect}
