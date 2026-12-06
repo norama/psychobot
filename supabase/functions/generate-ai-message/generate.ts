@@ -1,18 +1,19 @@
-type SourceMaterial = {
-  title: string | null;
-  content: string;
-};
+import {
+  AI_NOT_CONFIGURED_MESSAGE,
+  generateText,
+  TextGenerationError,
+} from "../_shared/openai.ts";
 
-export class TextGenerationError extends Error {
-  constructor(message: string, public readonly status: number) {
-    super(message);
-    this.name = "TextGenerationError";
-  }
-}
+export { TextGenerationError };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
+
+type SourceMaterial = {
+  title: string | null;
+  content: string;
+};
 
 const AI_INSTRUCTIONS = `
 Help the author prepare a Czech message or summary for review and editing.
@@ -51,40 +52,6 @@ Return only the resulting message body in Markdown.
 Do not add a separate title, introductory commentary, or code fences.
 Keep summaries concise unless the user requests more detail.
 `.trim();
-
-function readOutputText(body: unknown): string | null {
-  if (
-    !isRecord(body) ||
-    body.status !== "completed" ||
-    !Array.isArray(body.output)
-  ) {
-    return null;
-  }
-
-  const parts: string[] = [];
-
-  for (const item of body.output) {
-    if (
-      !isRecord(item) ||
-      item.type !== "message" ||
-      !Array.isArray(item.content)
-    ) {
-      continue;
-    }
-
-    for (const part of item.content) {
-      if (!isRecord(part)) continue;
-
-      if (part.type === "refusal") return null;
-
-      if (part.type === "output_text" && typeof part.text === "string") {
-        parts.push(part.text);
-      }
-    }
-  }
-
-  return parts.join("\n\n").trim() || null;
-}
 
 export async function generateMessage(
   sources: SourceMaterial[],
@@ -157,71 +124,24 @@ export async function generateMessage(
     );
   }
 
-  const apiKey = Deno.env.get("OPENAI_API_KEY")?.trim();
   const model = Deno.env.get("OPENAI_SUMMARY_MODEL")?.trim();
 
-  if (!apiKey || !model) {
+  if (!model) {
+    throw new TextGenerationError(AI_NOT_CONFIGURED_MESSAGE, 500);
+  }
+
+  const content = await generateText({
+    model,
+    instructions: AI_INSTRUCTIONS,
+    input: [{ role: "user", content: material }],
+  });
+
+  if (!content) {
     throw new TextGenerationError(
-      "Asistence AI není správně nakonfigurována.",
-      500,
+      "AI nevrátila úplný text návrhu. Zkuste upravit pokyny nebo vybrat méně zdrojů.",
+      502,
     );
   }
 
-  const signal = AbortSignal.timeout(45_000);
-
-  try {
-    const response = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      signal,
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model,
-        store: false,
-        reasoning: { effort: "low" },
-        max_output_tokens: 4_096,
-        instructions: AI_INSTRUCTIONS,
-        input: [{ role: "user", content: material }],
-      }),
-    });
-
-    if (!response.ok) {
-      // Log diagnostic metadata only, without prompts, texts, or keys.
-      console.error("OpenAI summary request failed", {
-        status: response.status,
-        model,
-        requestId: response.headers.get("x-request-id"),
-      });
-
-      throw new TextGenerationError(
-        response.status === 429
-          ? "AI je nyní vytížená nebo byl překročen limit služby. Zkuste to později."
-          : "Návrh AI se nepodařilo vytvořit. Zkuste to znovu.",
-        response.status === 429 ? 429 : 502,
-      );
-    }
-
-    const result: unknown = await response.json();
-    const content = readOutputText(result);
-
-    if (!content) {
-      throw new TextGenerationError(
-        "AI nevrátila úplný text návrhu. Zkuste upravit pokyny nebo vybrat méně zdrojů.",
-        502,
-      );
-    }
-
-    return content;
-  } catch (error) {
-    if (error instanceof TextGenerationError) throw error;
-
-    throw new TextGenerationError(
-      signal.aborted
-        ? "Vytváření návrhu trvalo příliš dlouho. Zkuste to znovu."
-        : "Nepodařilo se spojit se službou AI. Zkuste to znovu.",
-      signal.aborted ? 504 : 502,
-    );
-  }
+  return content;
 }
