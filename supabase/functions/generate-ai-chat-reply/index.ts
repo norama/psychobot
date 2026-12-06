@@ -1,4 +1,6 @@
 import { withSupabase } from "@supabase/server";
+import { TextGenerationError } from "../_shared/openai.ts";
+import { processChatReply } from "./reply.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REQUEST_KEYS = new Set(["chat_message_id", "request_id", "content"]);
@@ -55,7 +57,10 @@ function submissionErrorResponse(code?: string) {
       );
     case "22023":
       return jsonResponse(
-        { message: "Neplatný požadavek nebo jiný text se stejným identifikátorem požadavku." },
+        {
+          message:
+            "Neplatný požadavek nebo jiný text se stejným identifikátorem požadavku.",
+        },
         400,
       );
     case "23514":
@@ -94,7 +99,10 @@ export default {
 
     if (!input) {
       return jsonResponse(
-        { message: "Zadejte platné identifikátory chatu a požadavku a neprázdnou zprávu o délce nejvýše 20 000 znaků." },
+        {
+          message:
+            "Zadejte platné identifikátory chatu a požadavku a neprázdnou zprávu o délce nejvýše 20 000 znaků.",
+        },
         400,
       );
     }
@@ -121,16 +129,35 @@ export default {
         );
       }
 
-      // Checkpoint 1 acknowledges the saved user turn. Reply claiming,
-      // context loading and generation will be added in the next checkpoints.
+      const reply = await processChatReply(
+        ctx,
+        input.chatMessageId,
+        input.requestId,
+        userTurnId,
+      );
+
+      if (reply.status === "busy") {
+        return jsonResponse({
+          request_id: input.requestId,
+          user_turn_id: userTurnId,
+          ...reply,
+          message: "Odpověď AI se právě vytváří. Zkuste to za chvíli znovu.",
+        }, 409);
+      }
+
       return jsonResponse({
         request_id: input.requestId,
         user_turn_id: userTurnId,
+        ...reply,
       });
-    } catch {
-      console.error("AI chat submission request failed");
+    } catch (error) {
+      if (error instanceof TextGenerationError) {
+        return jsonResponse({ message: error.message }, error.status);
+      }
+
+      console.error("AI chat request failed");
       return jsonResponse(
-        { message: "Zprávu do chatu se nepodařilo uložit." },
+        { message: "Požadavek chatu se nepodařilo dokončit." },
         500,
       );
     }
