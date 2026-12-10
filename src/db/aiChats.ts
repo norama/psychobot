@@ -88,6 +88,29 @@ export async function getAIChatMessageIds(
     return data.map((d) => d.message_id);
 }
 
+// Lists the finalized source each chat node was created from; RLS limits it to
+// the caller's own chats.
+export async function getAIChatSourcesForMessages(
+    chatMessageIds: string[],
+    signal?: AbortSignal,
+): Promise<AIChatSource[]> {
+    if (chatMessageIds.length === 0) return [];
+
+    const query = db.from("ai_chat_sources")
+        .select("chat_message_id, source_message_id")
+        .in("chat_message_id", chatMessageIds);
+
+    if (signal) query.abortSignal(signal);
+
+    const { data, error } = await query.overrideTypes<
+        AIChatSource[],
+        { merge: false }
+    >();
+    if (error) throw error;
+    if (data === null) throw new Error("Invalid AI chat sources response");
+    return data;
+}
+
 // Null means that no attached chat is visible to the caller.
 export async function getAIChat(
     messageId: string,

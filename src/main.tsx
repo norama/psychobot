@@ -6,6 +6,7 @@ import { useAuth } from './db/auth'
 import { db, supabase } from './db/supabase'
 import { useFixedTheme, useThemeCatalog } from './db/theme'
 import './i18n'
+import { ChatScreen } from './screens/ChatScreen'
 import { InviteScreen } from './screens/InviteScreen'
 import { LoggedInScreen } from './screens/LoggedInScreen'
 import { LoggedOutScreen } from './screens/LoggedOutScreen'
@@ -19,18 +20,27 @@ import { getStoredTopic } from './util/topicPreference'
 import { useAppRoute } from './util/useAppRoute'
 import { getStoredWorkspace } from './util/workspaceData'
 
-type AppRouteProps = { role: Role; isInvitationRoute?: boolean; isMessageRoute?: boolean }
+type AppRouteProps = {
+  role: Role
+  isInvitationRoute?: boolean
+  isMessageRoute?: boolean
+  isChatRoute?: boolean
+}
 
 function AuthenticatedApp({
   role,
   isInvitationRoute = false,
   isMessageRoute = false,
+  isChatRoute = false,
 }: AppRouteProps) {
   const { t } = useTranslation()
   const { chooseRole, workspaceId, invitationToken, location, navigate } = useAppRoute(
     role,
     isInvitationRoute,
+    isChatRoute,
   )
+  // Standalone routes derive their workspace and role from data, not the URL.
+  const isStandaloneRoute = isMessageRoute || isChatRoute
   const [callbackExpected] = useState(() => hasOAuthCallback(location))
   const { session, initialized, busy, error, signIn, signOut } = useAuth(callbackExpected)
   const callbackHandled = useRef(false)
@@ -64,7 +74,7 @@ function AuthenticatedApp({
     // to the overview. Scope the result to the current account and workspace.
     const keepDestination =
       isInvitationRoute ||
-      isMessageRoute ||
+      isStandaloneRoute ||
       (workspaceKey !== null && unavailableWorkspace === workspaceKey)
     const signedOut = await signOut()
     if (signedOut && !keepDestination) navigate(`/${role}`, { replace: true })
@@ -98,14 +108,14 @@ function AuthenticatedApp({
 
   return (
     <Layout
-      roleLabel={session && !isMessageRoute ? t(`connections.roles.${role}`) : undefined}
+      roleLabel={session && !isStandaloneRoute ? t(`connections.roles.${role}`) : undefined}
       narrow={!session || workspaceId === null}
       actions={
         session && (
           <UserMenu
             db={db}
             userId={session.user.id}
-            role={isMessageRoute ? undefined : role}
+            role={isStandaloneRoute ? undefined : role}
             busy={busy}
             onSignOut={handleSignOut}
           />
@@ -113,7 +123,13 @@ function AuthenticatedApp({
       }>
       {error && <p role='alert'>{error}</p>}
       {session ? (
-        isMessageRoute ? (
+        isChatRoute ? (
+          <ChatScreen
+            key={`${session.user.id}:${location.pathname}`}
+            userId={session.user.id}
+            themes={themes}
+          />
+        ) : isMessageRoute ? (
           <MessageScreen key={`${session.user.id}:${location.pathname}`} userId={session.user.id} />
         ) : isInvitationRoute ? (
           <InviteScreen
@@ -136,7 +152,7 @@ function AuthenticatedApp({
           role={role}
           busy={busy}
           isInvitationRoute={isInvitationRoute}
-          hideRoleSwitch={isMessageRoute}
+          hideRoleSwitch={isStandaloneRoute}
           onChooseRole={chooseRole}
           onSignIn={handleSignIn}
         />
@@ -180,6 +196,12 @@ function RememberedDestination({ restoreWorkspace = false }: { restoreWorkspace?
   return <Navigate to={destination + hash} replace />
 }
 
+function ChatRoute() {
+  // The remembered role only chooses the signed-out/sign-in shell; the chat
+  // page derives the real role from the workspace owner in the database.
+  return <App role={getStoredRole() ?? 'client'} isChatRoute />
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
@@ -193,6 +215,7 @@ createRoot(document.getElementById('root')!).render(
           caseSensitive
           element={<App role='client' isMessageRoute />}
         />
+        <Route path='/chat/:messageId' caseSensitive element={<ChatRoute />} />
         <Route path='*' element={<RememberedDestination />} />
       </Routes>
     </BrowserRouter>

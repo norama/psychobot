@@ -94,17 +94,33 @@ export async function getTopicMessageReadReceipts(
   return data;
 }
 
-export async function getSharedMessage(
+export function getSharedMessage(
   messageId: string,
   signal?: AbortSignal,
+): Promise<{ message: TopicMessage; topic: Topic } | null> {
+  return getMessageWithTopic(messageId, { sharedOnly: true, signal });
+}
+
+// RLS limits the result to drafts the caller owns and messages shared with them.
+export function getAccessibleMessage(
+  messageId: string,
+  signal?: AbortSignal,
+): Promise<{ message: TopicMessage; topic: Topic } | null> {
+  return getMessageWithTopic(messageId, { sharedOnly: false, signal });
+}
+
+async function getMessageWithTopic(
+  messageId: string,
+  { sharedOnly, signal }: { sharedOnly: boolean; signal?: AbortSignal },
 ): Promise<{ message: TopicMessage; topic: Topic } | null> {
   const messageQuery = db
     .from("topic_messages")
     .select(
       "id, topic_id, title, content, status, created_by, created_at, updated_at, shared_at, read_at",
     )
-    .eq("id", messageId)
-    .eq("status", "shared");
+    .eq("id", messageId);
+
+  if (sharedOnly) messageQuery.eq("status", "shared");
 
   if (signal) messageQuery.abortSignal(signal);
 

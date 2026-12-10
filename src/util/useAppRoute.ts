@@ -3,14 +3,14 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { type Role, storeRole } from "./roleRoute";
 
 // Route elements supply the role and invitation flag; React Router owns matching.
-export function useAppRoute(role: Role, isInvitationRoute: boolean) {
+export function useAppRoute(role: Role, isInvitationRoute: boolean, isChatRoute = false) {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   useEffect(() => {
-    if (!isInvitationRoute) storeRole(role);
-  }, [isInvitationRoute, role]);
+    if (!isInvitationRoute && !isChatRoute) storeRole(role);
+  }, [isInvitationRoute, isChatRoute, role]);
 
   function chooseRole(next: Role) {
     if (isInvitationRoute) return;

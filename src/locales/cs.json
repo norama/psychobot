@@ -189,7 +189,38 @@
     "replaceText": "Nahradit text",
     "showReceived": "Zobrazit přijaté zprávy",
     "noVisibleMessages": "Žádné zprávy k zobrazení.",
-    "openMessage": "Otevřít zprávu"
+    "openMessage": "Otevřít zprávu",
+    "startAIChat": "Zahájit AI chat",
+    "continueAIChat": "Pokračovat v AI chatu",
+    "newAIChatFromMessage": "Nový AI chat z této zprávy",
+    "viewAIConversation": "Zobrazit konverzaci",
+    "openSourceMessage": "Zobrazit zdrojovou zprávu",
+    "fromSourceChatLabel": "Chat vytvořený z finalizované zprávy",
+    "aiChatFinishEditingFirst": "Nejprve dokončete úpravy, aby šlo pracovat s AI chatem."
+  },
+  "aiChat": {
+    "loading": "Načítám AI chat…",
+    "unavailable": "AI chat není dostupný.",
+    "loadFailed": "AI chat se nepodařilo načíst. Zkuste obnovit stránku.",
+    "backToTopic": "Zpět do tématu: {{topic}}",
+    "locked": "Zpráva je uzamčena. Konverzace je jen ke čtení.",
+    "openingInstructionsTitle": "Pokyny k zahájení",
+    "originsTitle": "Zdrojové zprávy",
+    "sourceTitle": "Zpráva, ke které chat patří",
+    "conversationTitle": "Konverzace",
+    "emptyConversation": "Konverzace zatím nemá žádné zprávy.",
+    "replyPending": "Odpověď se připravuje.",
+    "replyFailed": "Odpověď se nepodařilo vytvořit.",
+    "roles": {
+      "user": "Vy",
+      "assistant": "AI"
+    },
+    "instructionsHint": "Pokyny jsou nepovinné. Můžete je nechat prázdné.",
+    "instructionsLabel": "Pokyny pro AI (nepovinné)",
+    "characterCount": "{{length}} / {{max}} znaků",
+    "instructionsTooLong": "Pokyny jsou příliš dlouhé. Zkraťte je prosím.",
+    "confirm": "Vytvořit chat",
+    "startFailed": "AI chat se nepodařilo vytvořit. Pokyny zůstaly zachovány. Zkuste to znovu."
   },
   "messageAI": {
     "assistance": "Asistence AI",

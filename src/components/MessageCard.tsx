@@ -1,8 +1,11 @@
 import type { TopicMessage, TopicMessageInput } from '@/db/topicMessages'
+import { AppLink } from '@/ui/AppLink'
 import { Badge } from '@/ui/Badge'
 import { Button } from '@/ui/Button'
 import { CheckboxPill } from '@/ui/CheckboxPill'
 import { CopyTextButton } from '@/ui/CopyTextButton'
+import { PillButton } from '@/ui/PillButton'
+import { ChatFromSourceIcon } from '@/ui/icons/ChatFromSourceIcon'
 import { DeleteIcon } from '@/ui/icons/DeleteIcon'
 import { EditIcon } from '@/ui/icons/EditIcon'
 import { LockIcon } from '@/ui/icons/LockIcon'
@@ -23,6 +26,16 @@ import { OpenMessageInNewTab } from './OpenMessageInNewTab'
 import { PreparationEntryComposer } from './PreparationEntryComposer'
 import { SendMessageDialog } from './SendMessageDialog'
 
+export type MessageChatActions = {
+  attached: boolean
+  disabled: boolean
+  onStart: () => void
+  onContinue: () => void
+  onNewFromSource: () => void
+  onView: () => void
+  sourceHref?: string
+}
+
 type MessageCardProps = {
   message: TopicMessage
   topicId: string
@@ -42,6 +55,7 @@ type MessageCardProps = {
   onSend?: () => Promise<void>
   sendDisabled?: boolean
   sourceControl?: ReactNode
+  chatActions?: MessageChatActions
 }
 
 type MessagePreviewProps = Pick<
@@ -206,6 +220,7 @@ export function MessageCard({
   onSend,
   sendDisabled = false,
   sourceControl,
+  chatActions,
 }: MessageCardProps) {
   const { t } = useTranslation()
   const [confirmingDelete, setConfirmingDelete] = useState(false)
@@ -217,7 +232,9 @@ export function MessageCard({
         isSource ? 'max-w-full' : 'max-w-[95%]'
       } ${isOwn ? 'ml-auto' : 'mr-auto'}`}>
       <div
-        className={`min-w-0 flex-1 rounded-2xl border transition-colors ${
+        className={`relative min-w-0 flex-1 rounded-2xl border transition-colors ${
+          chatActions?.sourceHref ? 'border-dashed' : ''
+        } ${
           isOwn ? '' : 'border-l-4 border-l-brand-500 hover:border-l-brand-700'
         } ${
           selected
@@ -226,6 +243,17 @@ export function MessageCard({
               ? 'border-brand-200 bg-brand-50 hover:border-brand-500 hover:bg-brand-100'
               : 'border-brand-300 bg-white hover:border-brand-500'
         }`}>
+        {chatActions?.sourceHref && (
+          <span
+            role='img'
+            aria-label={t('messages.fromSourceChatLabel')}
+            title={t('messages.fromSourceChatLabel')}
+            className='absolute -top-2 -left-2 flex h-7 w-7 items-center justify-center rounded-full border border-brand-300 bg-white text-brand-700'>
+            <span className='h-4 w-4'>
+              <ChatFromSourceIcon />
+            </span>
+          </span>
+        )}
         {editing ? (
           <div className='px-4 pb-4'>
             {isSummary && (
@@ -254,6 +282,46 @@ export function MessageCard({
               selected={selected}
               onSelect={onSelect}
             />
+
+            {chatActions?.sourceHref && (
+              <div className='px-4 pt-3'>
+                <AppLink to={chatActions.sourceHref} className='text-sm'>
+                  {t('messages.openSourceMessage')}
+                </AppLink>
+              </div>
+            )}
+
+            {selected && chatActions && (
+              <div className='flex flex-wrap items-center gap-2 px-4 pt-1'>
+                {isOwn && message.status === 'draft' && (
+                  <PillButton
+                    disabled={chatActions.disabled}
+                    onClick={chatActions.attached ? chatActions.onContinue : chatActions.onStart}>
+                    {t(chatActions.attached ? 'messages.continueAIChat' : 'messages.startAIChat')}
+                  </PillButton>
+                )}
+
+                {message.status !== 'draft' && (
+                  <PillButton
+                    disabled={chatActions.disabled}
+                    onClick={chatActions.onNewFromSource}>
+                    {t('messages.newAIChatFromMessage')}
+                  </PillButton>
+                )}
+
+                {isOwn && message.status !== 'draft' && chatActions.attached && (
+                  <PillButton disabled={chatActions.disabled} onClick={chatActions.onView}>
+                    {t('messages.viewAIConversation')}
+                  </PillButton>
+                )}
+
+                {chatActions.disabled && (
+                  <p className='w-full text-sm text-brand-700'>
+                    {t('messages.aiChatFinishEditingFirst')}
+                  </p>
+                )}
+              </div>
+            )}
 
             <div className='flex items-center justify-between gap-3 px-4 pb-3'>
               <MessageTimestamp message={message} showReadReceipt={isOwn} />

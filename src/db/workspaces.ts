@@ -4,6 +4,29 @@ import { validWorkspaceId } from "@/util/workspaceData";
 import { useEffect, useState } from "react";
 import { db } from "./supabase";
 
+export type WorkspaceParticipants = {
+  id: string;
+  therapist_id: string;
+  client_id: string;
+};
+
+// RLS returns no row for workspaces the caller does not belong to.
+export async function getWorkspaceParticipants(
+  workspaceId: string,
+  signal?: AbortSignal,
+): Promise<WorkspaceParticipants | null> {
+  const query = db.from("workspaces")
+    .select("id, therapist_id, client_id")
+    .eq("id", workspaceId);
+
+  if (signal) query.abortSignal(signal);
+
+  const { data, error } = await query.maybeSingle()
+    .overrideTypes<WorkspaceParticipants | null, { merge: false }>();
+  if (error) throw error;
+  return data;
+}
+
 export function useWorkspaces(userId: string, role: Role, workspaceId: string | null) {
   const [state, setState] = useState<WorkspacesState>({ status: "loading" });
 

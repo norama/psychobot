@@ -7,7 +7,17 @@ import { getMessageLabel } from '@/util/messageText'
 import type { MessageTree } from '@/util/messageTree'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { MessageCard } from './MessageCard'
+import { MessageCard, type MessageChatActions } from './MessageCard'
+
+export type TopicChatActions = {
+  attachedChatIds: ReadonlySet<string>
+  sourceHrefs: ReadonlyMap<string, string>
+  disabled: boolean
+  onStart: (messageId: string) => void
+  onContinue: (messageId: string) => void
+  onNewFromSource: (messageId: string) => void
+  onView: (messageId: string) => void
+}
 
 type MessageTreeViewProps = {
   tree: MessageTree
@@ -20,6 +30,7 @@ type MessageTreeViewProps = {
   onSend?: (messageId: string) => Promise<void>
   onWriteMessage: () => void
   sendDisabled?: boolean
+  chatActions?: TopicChatActions
   sourceSelection?: {
     ids: string[]
     disabled: boolean
@@ -38,6 +49,24 @@ type MessageViewProps = MessageTreeViewProps & {
   onEdit: (messageId: string | null) => void
   onEditorStateChange: (state: { dirty: boolean; saving: boolean }) => void
   onCancelEdit: () => void
+}
+
+function chatActionsFor(
+  messageId: string,
+  chatActions: TopicChatActions | undefined,
+  editorOpen: boolean,
+): MessageChatActions | undefined {
+  if (!chatActions) return undefined
+
+  return {
+    attached: chatActions.attachedChatIds.has(messageId),
+    disabled: chatActions.disabled || editorOpen,
+    onStart: () => chatActions.onStart(messageId),
+    onContinue: () => chatActions.onContinue(messageId),
+    onNewFromSource: () => chatActions.onNewFromSource(messageId),
+    onView: () => chatActions.onView(messageId),
+    sourceHref: chatActions.sourceHrefs.get(messageId),
+  }
 }
 
 function MessageView(props: MessageViewProps) {
@@ -60,6 +89,7 @@ function MessageView(props: MessageViewProps) {
     onSend,
     sendDisabled = false,
     sourceSelection,
+    chatActions,
   } = props
 
   const { t } = useTranslation()
@@ -124,6 +154,7 @@ function MessageView(props: MessageViewProps) {
           onEditorStateChange={onEditorStateChange}
           onSend={onSend ? () => onSend(messageId) : undefined}
           sendDisabled={sendDisabled}
+          chatActions={chatActionsFor(messageId, chatActions, editingMessageId !== null)}
           sourceControl={
             sourceSelection && message.created_by === userId && !tree.parentById.has(messageId) ? (
               <label
@@ -192,6 +223,7 @@ export function MessageTreeView({
   onWriteMessage,
   sendDisabled = false,
   sourceSelection,
+  chatActions,
 }: MessageTreeViewProps) {
   const { t } = useTranslation()
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
@@ -355,6 +387,7 @@ export function MessageTreeView({
             onSend={onSend}
             onWriteMessage={onWriteMessage}
             sendDisabled={sendDisabled}
+            chatActions={chatActions}
             sourceSelection={sourceSelection}
           />
         ))}

@@ -1,4 +1,10 @@
 import {
+  attachAIChat,
+  createAIChatFromSource,
+  getAIChatMessageIds,
+  getAIChatSourcesForMessages,
+} from '@/db/aiChats'
+import {
   getSummarySourcesForMessages,
   setSummarySources,
   type SummarySource,
@@ -17,14 +23,20 @@ import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { SelectAllCheckbox } from '@/ui/SelectAllCheckbox'
 import { getStoredMessage, storeMessage } from '@/util/messagePreference'
-import { formatMessageText } from '@/util/messageText'
+import { formatMessageText, getMessageLabel } from '@/util/messageText'
 import { buildMessageTree } from '@/util/messageTree'
 import { useMessageRead } from '@/util/useMessageRead'
 import { useMessageReadReceipts } from '@/util/useMessageReadReceipts'
 import { useMessageRoute } from '@/util/useMessageRoute'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { MessageTreeView } from './MessageTreeView'
+import { useLocation, useNavigate } from 'react-router'
+import {
+  AI_CHAT_INSTRUCTIONS_MAX_LENGTH,
+  AIChatStartDialog,
+  countInstructionCharacters,
+} from './AIChatStartDialog'
+import { MessageTreeView, type TopicChatActions } from './MessageTreeView'
 import { SharedMessageList } from './SharedMessageList'
 import { WorkspaceMessageComposer } from './WorkspaceMessageComposer'
 
@@ -40,9 +52,18 @@ type EntriesState =
       status: 'ready'
       entries: TopicMessage[]
       sources: SummarySource[]
+      attachedChatIds: ReadonlySet<string>
+      chatSourceIds: ReadonlyMap<string, string>
     }
 
+type ChatDialogState = {
+  mode: 'attach' | 'fromSource'
+  messageId: string
+}
+
 const EMPTY_DRAFT: TopicMessageInput = { title: '', content: '' }
+const NO_CHAT_IDS: ReadonlySet<string> = new Set()
+const NO_CHAT_SOURCE_HREFS: ReadonlyMap<string, string> = new Map()
 
 async function loadTopicMessages(
   topicId: string,
@@ -50,17 +71,30 @@ async function loadTopicMessages(
 ): Promise<{
   entries: TopicMessage[]
   sources: SummarySource[]
+  attachedChatIds: ReadonlySet<string>
+  chatSourceIds: ReadonlyMap<string, string>
 }> {
   const messages = await getTopicMessages(topicId, signal)
   if (messages === null) throw new Error('Missing message list')
 
   signal.throwIfAborted()
 
-  const sources = await getSummarySourcesForMessages(
-    messages.map((message) => message.id),
-    signal,
-  )
+  const messageIds = messages.map((message) => message.id)
+  const sources = await getSummarySourcesForMessages(messageIds, signal)
   if (sources === null) throw new Error('Missing summary relationships')
+
+  signal.throwIfAborted()
+
+  // One lookup per load; a failure is an error, not an absence of chats.
+  const chatIds = await getAIChatMessageIds(messageIds, signal)
+  const attachedChatIds = new Set(chatIds)
+
+  signal.throwIfAborted()
+
+  const chatSourceRows = await getAIChatSourcesForMessages(chatIds, signal)
+  const chatSourceIds = new Map(
+    chatSourceRows.map((row) => [row.chat_message_id, row.source_message_id]),
+  )
 
   const entries = [...messages].sort((a, b) => {
     const dateA = new Date(a.shared_at ?? a.created_at).getTime()
@@ -69,12 +103,15 @@ async function loadTopicMessages(
     return dateA - dateB || a.id.localeCompare(b.id)
   })
 
-  return { entries, sources }
+  return { entries, sources, attachedChatIds, chatSourceIds }
 }
 
 export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationProps) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
+  const location = useLocation()
   const { messageId, chooseMessage } = useMessageRoute()
+
   const [lastSavedMessageId, setLastSavedMessageId] = useState<string | null>(null)
   const [state, setState] = useState<EntriesState>({ status: 'loading' })
   const [composerState, setComposerState] = useState({
@@ -91,6 +128,11 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
   const pendingSummaryIdRef = useRef<string | null>(null)
   const composerRef = useRef<HTMLDivElement>(null)
   const [pendingDraftContent, setPendingDraftContent] = useState<string | null>(null)
+  const [chatDialog, setChatDialog] = useState<ChatDialogState | null>(null)
+  const [chatInstructions, setChatInstructions] = useState('')
+  const [chatError, setChatError] = useState<string | null>(null)
+  const [chatPending, setChatPending] = useState(false)
+  const chatRequestRef = useRef<object | null>(null)
 
   const tree = useMemo(
     () => (state.status === 'ready' ? buildMessageTree(state.entries, state.sources) : null),
@@ -108,6 +150,14 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
   )
 
   useEffect(() => {
+    chatRequestRef.current = null
+    setChatDialog(null)
+    setChatInstructions('')
+    setChatError(null)
+    setChatPending(false)
+  }, [topicId, userId])
+
+  useEffect(() => {
     const controller = new AbortController()
     controllerRef.current = controller
 
@@ -115,10 +165,10 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
       setState({ status: 'loading' })
 
       try {
-        const { entries, sources } = await loadTopicMessages(topicId, controller.signal)
+        const loaded = await loadTopicMessages(topicId, controller.signal)
         if (controller.signal.aborted) return
 
-        setState({ status: 'ready', entries, sources })
+        setState({ status: 'ready', ...loaded })
       } catch (error) {
         if (controller.signal.aborted) return
 
@@ -255,10 +305,10 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
     // Creation succeeded. A refresh failure must not turn it into a failed save,
     // because retrying creation would produce another entry.
     try {
-      const { entries, sources } = await loadTopicMessages(topicId, controller.signal)
+      const loaded = await loadTopicMessages(topicId, controller.signal)
       if (controller.signal.aborted) return
 
-      setState({ status: 'ready', entries, sources })
+      setState({ status: 'ready', ...loaded })
     } catch (error) {
       if (controller.signal.aborted) return
 
@@ -302,10 +352,10 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
     )
 
     try {
-      const { entries, sources } = await loadTopicMessages(topicId, controller.signal)
+      const loaded = await loadTopicMessages(topicId, controller.signal)
       if (controller.signal.aborted) return
 
-      setState({ status: 'ready', entries, sources })
+      setState({ status: 'ready', ...loaded })
     } catch (error) {
       if (controller.signal.aborted) return
 
@@ -385,9 +435,9 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
       // Even a failed send may have frozen the message and its sources.
       if (!controller.signal.aborted) {
         try {
-          const { entries, sources } = await loadTopicMessages(topicId, controller.signal)
+          const loaded = await loadTopicMessages(topicId, controller.signal)
           if (!controller.signal.aborted) {
-            setState({ status: 'ready', entries, sources })
+            setState({ status: 'ready', ...loaded })
           }
         } catch (error) {
           if (!controller.signal.aborted) {
@@ -467,6 +517,107 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
     requestDraftReplacement(content)
   }
 
+  const chatBlocked = composerState.dirty || composerState.saving || chatPending
+  const attachedChatIds = state.status === 'ready' ? state.attachedChatIds : NO_CHAT_IDS
+  const chatSourceHrefs = useMemo(() => {
+    if (state.status !== 'ready') return NO_CHAT_SOURCE_HREFS
+
+    const loadedIds = new Set(state.entries.map((entry) => entry.id))
+    const hrefs = new Map<string, string>()
+
+    for (const [chatId, sourceId] of state.chatSourceIds) {
+      if (!loadedIds.has(sourceId)) continue
+
+      const params = new URLSearchParams(location.search)
+      params.set('topic', topicId)
+      params.set('message', sourceId)
+      hrefs.set(chatId, `${location.pathname}?${params.toString()}`)
+    }
+
+    return hrefs
+  }, [state, topicId, location.pathname, location.search])
+  const chatSourceMessage =
+    chatDialog && state.status === 'ready'
+      ? state.entries.find((entry) => entry.id === chatDialog.messageId)
+      : undefined
+  const chatSource = chatSourceMessage
+    ? {
+        title: getMessageLabel(chatSourceMessage, t('messages.untitled')),
+        content: chatSourceMessage.content,
+      }
+    : null
+
+  function openChatDialog(mode: ChatDialogState['mode'], id: string) {
+    if (chatBlocked) return
+
+    setChatError(null)
+    setChatInstructions('')
+    setChatDialog({ mode, messageId: id })
+  }
+
+  function handleChatCancel() {
+    if (chatPending) return
+
+    setChatDialog(null)
+    setChatError(null)
+  }
+
+  async function handleChatConfirm() {
+    const dialog = chatDialog
+    const controller = controllerRef.current
+
+    if (
+      !dialog ||
+      !controller ||
+      controller.signal.aborted ||
+      chatRequestRef.current !== null ||
+      countInstructionCharacters(chatInstructions) > AI_CHAT_INSTRUCTIONS_MAX_LENGTH
+    ) {
+      return
+    }
+
+    const request = {}
+    chatRequestRef.current = request
+    setChatPending(true)
+    setChatError(null)
+
+    try {
+      // The returned ID is kept and navigated to directly; no follow-up read runs first.
+      const chatId =
+        dialog.mode === 'attach'
+          ? await attachAIChat(dialog.messageId, chatInstructions)
+          : await createAIChatFromSource(dialog.messageId, chatInstructions)
+
+      if (controller.signal.aborted || chatRequestRef.current !== request) return
+
+      setChatDialog(null)
+      navigate(`/chat/${chatId}`)
+    } catch (error) {
+      if (controller.signal.aborted || chatRequestRef.current !== request) return
+
+      console.error('Failed to start AI chat', error)
+      setChatError(t('aiChat.startFailed'))
+    } finally {
+      if (chatRequestRef.current === request) {
+        chatRequestRef.current = null
+        setChatPending(false)
+      }
+    }
+  }
+
+  const chatActions: TopicChatActions | undefined =
+    state.status === 'ready'
+      ? {
+          attachedChatIds,
+          sourceHrefs: chatSourceHrefs,
+          disabled: chatBlocked,
+          onStart: (id) => openChatDialog('attach', id),
+          onContinue: (id) => navigate(`/chat/${id}`),
+          onNewFromSource: (id) => openChatDialog('fromSource', id),
+          onView: (id) => navigate(`/chat/${id}`),
+        }
+      : undefined
+
   const errorMessage =
     state.status === 'loading'
       ? null
@@ -540,6 +691,7 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
             onDelete={handleDelete}
             onSend={handleSend}
             sendDisabled={composerState.saving || pendingSummaryIdRef.current !== null}
+            chatActions={chatActions}
             onWriteMessage={() => {
               composerRef.current?.scrollIntoView({
                 behavior: 'auto',
@@ -611,6 +763,22 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
             />
           </div>
         </div>
+      )}
+      {chatDialog && (
+        <AIChatStartDialog
+          title={
+            chatDialog.mode === 'attach'
+              ? t('messages.startAIChat')
+              : t('messages.newAIChatFromMessage')
+          }
+          source={chatSource}
+          value={chatInstructions}
+          onChange={setChatInstructions}
+          onCancel={handleChatCancel}
+          onConfirm={() => void handleChatConfirm()}
+          pending={chatPending}
+          error={chatError}
+        />
       )}
       {pendingDraftContent !== null && (
         <Dialog
