@@ -453,9 +453,15 @@ export function MessageCard({
 
         {chatActions?.sourceHref && (
           <div className='mt-2 flex justify-end'>
-            <AppLink to={chatActions.sourceHref} className='text-sm'>
-              {t('messages.openSourceMessage')}
-            </AppLink>
+            {chatActions.disabled ? (
+              <span aria-disabled='true' className='text-sm text-brand-700'>
+                {t('messages.openSourceMessage')}
+              </span>
+            ) : (
+              <AppLink to={chatActions.sourceHref} className='text-sm'>
+                {t('messages.openSourceMessage')}
+              </AppLink>
+            )}
           </div>
         )}
       </div>

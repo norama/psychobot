@@ -88,15 +88,19 @@ function AuthenticatedApp({
   // otherwise signing out while viewing a workspace left its theme stuck.
   // The invitation route gets its own fixed theme; it must be decided here
   // (not in InviteScreen) because this effect runs after the child's.
+  // Chat routes are the exception: ChatScreen owns their signed-in fallback
+  // and workspace theme.
   useFixedTheme(
     themes,
     !session
       ? 'signed_out'
       : isInvitationRoute
         ? 'invitation'
-        : workspaceId === null
-          ? 'signed_in'
-          : null,
+        : isChatRoute
+          ? null
+          : workspaceId === null
+            ? 'signed_in'
+            : null,
   )
 
   if (!initialized || session === undefined)

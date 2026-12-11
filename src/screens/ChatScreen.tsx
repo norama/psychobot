@@ -2,11 +2,12 @@ import { getAIChat, getAIChatSources, getAIChatTurns, type AIChat, type AIChatSo
 import { getTopicMessages, getAccessibleMessage, type TopicMessage } from '@/db/topicMessages'
 import { getWorkspaceParticipants } from '@/db/workspaces'
 import type { Topic } from '@/db/topics'
-import { useWorkspaceTheme, type useThemeCatalog } from '@/db/theme'
+import { useFixedTheme, useWorkspaceTheme, type useThemeCatalog } from '@/db/theme'
 import { AppLink } from '@/ui/AppLink'
 import { MarkdownContent } from '@/ui/MarkdownContent'
 import type { Role } from '@/util/roleRoute'
 import { getMessageLabel } from '@/util/messageText'
+import { isUuid } from '@/util/uuid'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router'
@@ -86,6 +87,8 @@ export function ChatScreen({
     readyData?.workspaceId ?? '',
     readyData?.role ?? 'client',
   )
+  // Signed-in fallback until the chat's workspace theme takes over.
+  useFixedTheme(themes, readyData ? null : 'signed_in')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -93,7 +96,7 @@ export function ChatScreen({
     async function load() {
       setState({ status: 'loading' })
 
-      if (!messageId) {
+      if (!messageId || !isUuid(messageId)) {
         setState({ status: 'unavailable' })
         return
       }
