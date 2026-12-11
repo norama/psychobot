@@ -4,8 +4,11 @@ import { Badge } from '@/ui/Badge'
 import { Button } from '@/ui/Button'
 import { CheckboxPill } from '@/ui/CheckboxPill'
 import { CopyTextButton } from '@/ui/CopyTextButton'
-import { PillButton } from '@/ui/PillButton'
+import { ChatContinueIcon } from '@/ui/icons/ChatContinueIcon'
 import { ChatFromSourceIcon } from '@/ui/icons/ChatFromSourceIcon'
+import { ChatNewFromSourceIcon } from '@/ui/icons/ChatNewFromSourceIcon'
+import { ChatStartIcon } from '@/ui/icons/ChatStartIcon'
+import { ChatViewIcon } from '@/ui/icons/ChatViewIcon'
 import { DeleteIcon } from '@/ui/icons/DeleteIcon'
 import { EditIcon } from '@/ui/icons/EditIcon'
 import { LockIcon } from '@/ui/icons/LockIcon'
@@ -61,9 +64,16 @@ type MessageCardProps = {
 type MessagePreviewProps = Pick<
   MessageCardProps,
   'message' | 'isOwn' | 'isSummary' | 'selected' | 'onSelect'
->
+> & { chatNode: boolean }
 
-function MessagePreview({ message, isOwn, isSummary, selected, onSelect }: MessagePreviewProps) {
+function MessagePreview({
+  message,
+  isOwn,
+  isSummary,
+  selected,
+  onSelect,
+  chatNode,
+}: MessagePreviewProps) {
   const { t } = useTranslation()
   const collapsed = !selected
   const unread = !isOwn && message.status === 'shared' && message.read_at === null
@@ -91,13 +101,22 @@ function MessagePreview({ message, isOwn, isSummary, selected, onSelect }: Messa
 
         selectMessage()
       }}>
-      <div className='mb-2 flex items-center justify-between gap-3'>
+      <div className='mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3'>
         <button
           type='button'
           aria-pressed={selected}
           onClick={selectMessage}
           className='min-w-0 flex-1 cursor-pointer rounded text-left'>
           <span className='flex flex-wrap items-center gap-2 text-xs font-medium text-brand-700'>
+            {chatNode && (
+              <span
+                role='img'
+                aria-label={t('messages.fromSourceChatLabel')}
+                title={t('messages.fromSourceChatLabel')}
+                className='inline-flex text-brand-700'>
+                <ChatFromSourceIcon />
+              </span>
+            )}
             {!isOwn ? <ReceivedIcon /> : message.status === 'shared' ? <SendIcon /> : null}
 
             {isSummary && (
@@ -112,7 +131,7 @@ function MessagePreview({ message, isOwn, isSummary, selected, onSelect }: Messa
           </span>
         </button>
 
-        <div className='flex shrink-0 items-center gap-2'>
+        <div className='flex shrink-0 items-center justify-end gap-2'>
           {message.status === 'shared' && (
             <>
               <OpenMessageInNewTab messageId={message.id} />
@@ -201,6 +220,37 @@ function MessageEditor({
   )
 }
 
+type ChatActionIconButtonProps = {
+  label: string
+  visible: boolean
+  disabled: boolean
+  onClick: () => void
+  children: ReactNode
+}
+
+function ChatActionIconButton({
+  label,
+  visible,
+  disabled,
+  onClick,
+  children,
+}: ChatActionIconButtonProps) {
+  return (
+    <Button
+      type='button'
+      variant='secondary'
+      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center p-2 enabled:hover:bg-brand-200 [&>svg]:h-6 [&>svg]:w-6 ${
+        visible ? 'visible' : 'invisible'
+      }`}
+      title={label}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}>
+      {children}
+    </Button>
+  )
+}
+
 export function MessageCard({
   message,
   topicId,
@@ -226,175 +276,187 @@ export function MessageCard({
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [confirmingSend, setConfirmingSend] = useState(false)
 
+  const chatNode = Boolean(chatActions?.sourceHref)
+
+  const chatButtons = chatActions ? (
+    <>
+      {isOwn &&
+        message.status === 'draft' &&
+        (chatActions.attached ? (
+          <ChatActionIconButton
+            label={t('messages.continueAIChat')}
+            visible={selected}
+            disabled={chatActions.disabled}
+            onClick={chatActions.onContinue}>
+            <ChatContinueIcon />
+          </ChatActionIconButton>
+        ) : (
+          <ChatActionIconButton
+            label={t('messages.startAIChat')}
+            visible={selected}
+            disabled={chatActions.disabled}
+            onClick={chatActions.onStart}>
+            <ChatStartIcon />
+          </ChatActionIconButton>
+        ))}
+
+      {isOwn && message.status !== 'draft' && chatActions.attached && (
+        <ChatActionIconButton
+          label={t('messages.viewAIConversation')}
+          visible={selected}
+          disabled={chatActions.disabled}
+          onClick={chatActions.onView}>
+          <ChatViewIcon />
+        </ChatActionIconButton>
+      )}
+
+      {message.status !== 'draft' && (
+        <ChatActionIconButton
+          label={t('messages.newAIChatFromMessage')}
+          visible={selected}
+          disabled={chatActions.disabled}
+          onClick={chatActions.onNewFromSource}>
+          <ChatNewFromSourceIcon />
+        </ChatActionIconButton>
+      )}
+    </>
+  ) : null
+
   return (
     <div
       className={`flex w-full items-start gap-2 ${
         isSource ? 'max-w-full' : 'max-w-[95%]'
       } ${isOwn ? 'ml-auto' : 'mr-auto'}`}>
-      <div
-        className={`relative min-w-0 flex-1 rounded-2xl border transition-colors ${
-          chatActions?.sourceHref ? 'border-dashed' : ''
-        } ${
-          isOwn ? '' : 'border-l-4 border-l-brand-500 hover:border-l-brand-700'
-        } ${
-          selected
-            ? `border-brand-700 ring-1 ring-brand-700 ${isOwn ? 'bg-brand-100' : 'bg-white'}`
-            : isOwn
-              ? 'border-brand-200 bg-brand-50 hover:border-brand-500 hover:bg-brand-100'
-              : 'border-brand-300 bg-white hover:border-brand-500'
-        }`}>
-        {chatActions?.sourceHref && (
-          <span
-            role='img'
-            aria-label={t('messages.fromSourceChatLabel')}
-            title={t('messages.fromSourceChatLabel')}
-            className='absolute -top-2 -left-2 flex h-7 w-7 items-center justify-center rounded-full border border-brand-300 bg-white text-brand-700'>
-            <span className='h-4 w-4'>
-              <ChatFromSourceIcon />
-            </span>
-          </span>
-        )}
-        {editing ? (
-          <div className='px-4 pb-4'>
-            {isSummary && (
-              <p className='pt-3 text-sm text-brand-700'>{t('messages.editSummaryHint')}</p>
-            )}
+      <div className='min-w-0 flex-1'>
+        <div
+          className={`min-w-0 flex-1 rounded-2xl border transition-colors ${
+            chatNode ? 'border-dashed' : ''
+          } ${isOwn ? '' : 'border-l-4 border-l-brand-500 hover:border-l-brand-700'} ${
+            selected
+              ? `border-brand-700 ring-1 ring-brand-700 ${isOwn ? 'bg-brand-100' : 'bg-white'}`
+              : isOwn
+                ? 'border-brand-200 bg-brand-50 hover:border-brand-500 hover:bg-brand-100'
+                : 'border-brand-300 bg-white hover:border-brand-500'
+          }`}>
+          {editing ? (
+            <div className='px-4 pb-4'>
+              {isSummary && (
+                <p className='pt-3 text-sm text-brand-700'>{t('messages.editSummaryHint')}</p>
+              )}
 
-            {isSource && (
-              <p className='pt-3 text-sm text-brand-700'>{t('messages.editSourceHint')}</p>
-            )}
+              {isSource && (
+                <p className='pt-3 text-sm text-brand-700'>{t('messages.editSourceHint')}</p>
+              )}
 
-            <MessageEditor
-              message={message}
-              topicId={topicId}
-              summarySources={summarySources}
-              onSave={onSave}
-              onCancel={onCancel}
-              onStateChange={onEditorStateChange}
-            />
-          </div>
-        ) : (
-          <>
-            <MessagePreview
-              message={message}
-              isOwn={isOwn}
-              isSummary={isSummary}
-              selected={selected}
-              onSelect={onSelect}
-            />
-
-            {chatActions?.sourceHref && (
-              <div className='px-4 pt-3'>
-                <AppLink to={chatActions.sourceHref} className='text-sm'>
-                  {t('messages.openSourceMessage')}
-                </AppLink>
-              </div>
-            )}
-
-            {selected && chatActions && (
-              <div className='flex flex-wrap items-center gap-2 px-4 pt-1'>
-                {isOwn && message.status === 'draft' && (
-                  <PillButton
-                    disabled={chatActions.disabled}
-                    onClick={chatActions.attached ? chatActions.onContinue : chatActions.onStart}>
-                    {t(chatActions.attached ? 'messages.continueAIChat' : 'messages.startAIChat')}
-                  </PillButton>
-                )}
-
-                {message.status !== 'draft' && (
-                  <PillButton
-                    disabled={chatActions.disabled}
-                    onClick={chatActions.onNewFromSource}>
-                    {t('messages.newAIChatFromMessage')}
-                  </PillButton>
-                )}
-
-                {isOwn && message.status !== 'draft' && chatActions.attached && (
-                  <PillButton disabled={chatActions.disabled} onClick={chatActions.onView}>
-                    {t('messages.viewAIConversation')}
-                  </PillButton>
-                )}
-
-                {chatActions.disabled && (
-                  <p className='w-full text-sm text-brand-700'>
-                    {t('messages.aiChatFinishEditingFirst')}
-                  </p>
-                )}
-              </div>
-            )}
-
-            <div className='flex items-center justify-between gap-3 px-4 pb-3'>
-              <MessageTimestamp message={message} showReadReceipt={isOwn} />
-
-              <div className='flex h-10 shrink-0 items-center gap-2'>
-                {isOwn && message.status !== 'shared' && (
-                  <Button
-                    type='button'
-                    variant='secondary'
-                    className={`inline-flex h-10 w-10 items-center justify-center p-2 ${
-                      selected ? 'visible' : 'invisible'
-                    }`}
-                    title={t('messages.send')}
-                    aria-label={t('messages.send')}
-                    disabled={!onSend || sendDisabled || editDisabled}
-                    onClick={() => setConfirmingSend(true)}>
-                    <SendIcon />
-                  </Button>
-                )}
-                {isOwn && message.status === 'draft' ? (
-                  <div className={`flex gap-2 ${selected ? 'visible' : 'invisible'}`}>
-                    <Button
-                      type='button'
-                      variant='secondary'
-                      className='inline-flex h-10 w-10 items-center justify-center p-2'
-                      title={t('messages.edit')}
-                      aria-label={t('messages.edit')}
-                      disabled={editDisabled}
-                      onClick={onEdit}>
-                      <EditIcon />
-                    </Button>
-
-                    <Button
-                      type='button'
-                      variant='secondary'
-                      className='inline-flex h-10 w-10 items-center justify-center p-2'
-                      title={t('messages.delete')}
-                      aria-label={t('messages.delete')}
-                      disabled={editDisabled}
-                      onClick={() => setConfirmingDelete(true)}>
-                      <DeleteIcon />
-                    </Button>
-                  </div>
-                ) : message.status !== 'draft' ? (
-                  <span
-                    className='inline-flex h-10 w-10 items-center justify-center text-brand-700'
-                    title={t('messages.locked')}>
-                    <LockIcon />
-                    <span className='sr-only'>{t('messages.locked')}</span>
-                  </span>
-                ) : null}
-              </div>
+              <MessageEditor
+                message={message}
+                topicId={topicId}
+                summarySources={summarySources}
+                onSave={onSave}
+                onCancel={onCancel}
+                onStateChange={onEditorStateChange}
+              />
             </div>
-          </>
-        )}
+          ) : (
+            <>
+              <MessagePreview
+                message={message}
+                isOwn={isOwn}
+                isSummary={isSummary}
+                selected={selected}
+                onSelect={onSelect}
+                chatNode={chatNode}
+              />
 
-        {confirmingSend && onSend && (
-          <SendMessageDialog
-            message={message}
-            isSummary={isSummary}
-            onSend={onSend}
-            onClose={() => setConfirmingSend(false)}
-          />
-        )}
+              {selected && chatActions?.disabled && (
+                <p className='px-4 pt-1 text-sm text-brand-700'>
+                  {t('messages.aiChatFinishEditingFirst')}
+                </p>
+              )}
 
-        {confirmingDelete && (
-          <DeleteMessageDialog
-            message={message}
-            isSummary={isSummary}
-            isSource={isSource}
-            onDelete={onDelete}
-            onClose={() => setConfirmingDelete(false)}
-          />
+              <div className='flex flex-col gap-2 px-4 pb-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3'>
+                <MessageTimestamp message={message} showReadReceipt={isOwn} />
+
+                {(selected || message.status !== 'draft') && (
+                  <div className='flex min-h-10 w-full min-w-0 flex-wrap items-center justify-end gap-2 sm:w-auto sm:flex-nowrap'>
+                    {selected && chatButtons}
+
+                    {selected && isOwn && message.status !== 'shared' && (
+                      <Button
+                        type='button'
+                        variant='secondary'
+                        className='inline-flex h-10 w-10 shrink-0 items-center justify-center p-2'
+                        title={t('messages.send')}
+                        aria-label={t('messages.send')}
+                        disabled={!onSend || sendDisabled || editDisabled}
+                        onClick={() => setConfirmingSend(true)}>
+                        <SendIcon />
+                      </Button>
+                    )}
+                    {selected && isOwn && message.status === 'draft' ? (
+                      <div className='flex shrink-0 gap-2'>
+                        <Button
+                          type='button'
+                          variant='secondary'
+                          className='inline-flex h-10 w-10 items-center justify-center p-2'
+                          title={t('messages.edit')}
+                          aria-label={t('messages.edit')}
+                          disabled={editDisabled}
+                          onClick={onEdit}>
+                          <EditIcon />
+                        </Button>
+
+                        <Button
+                          type='button'
+                          variant='secondary'
+                          className='inline-flex h-10 w-10 items-center justify-center p-2'
+                          title={t('messages.delete')}
+                          aria-label={t('messages.delete')}
+                          disabled={editDisabled}
+                          onClick={() => setConfirmingDelete(true)}>
+                          <DeleteIcon />
+                        </Button>
+                      </div>
+                    ) : message.status !== 'draft' ? (
+                      <span
+                        className='inline-flex h-10 w-10 shrink-0 items-center justify-center text-brand-700'
+                        title={t('messages.locked')}>
+                        <LockIcon />
+                        <span className='sr-only'>{t('messages.locked')}</span>
+                      </span>
+                    ) : null}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
+          {confirmingSend && onSend && (
+            <SendMessageDialog
+              message={message}
+              isSummary={isSummary}
+              onSend={onSend}
+              onClose={() => setConfirmingSend(false)}
+            />
+          )}
+
+          {confirmingDelete && (
+            <DeleteMessageDialog
+              message={message}
+              isSummary={isSummary}
+              isSource={isSource}
+              onDelete={onDelete}
+              onClose={() => setConfirmingDelete(false)}
+            />
+          )}
+        </div>
+
+        {chatActions?.sourceHref && (
+          <div className='mt-2 flex justify-end'>
+            <AppLink to={chatActions.sourceHref} className='text-sm'>
+              {t('messages.openSourceMessage')}
+            </AppLink>
+          </div>
         )}
       </div>
 

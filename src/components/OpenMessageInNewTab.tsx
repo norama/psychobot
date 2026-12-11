@@ -15,7 +15,7 @@ export function OpenMessageInNewTab({ messageId }: { messageId: string }) {
       aria-label={t('messages.openInNewTab')}
       className={buttonClassName(
         'quiet',
-        'inline-flex h-10 w-10 shrink-0 items-center justify-center p-2',
+        'inline-flex h-10 w-10 shrink-0 items-center justify-center p-2 hover:bg-brand-300',
       )}>
       <OpenInNewTabIcon />
     </a>

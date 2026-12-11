@@ -194,7 +194,7 @@
     "continueAIChat": "Pokračovat v AI chatu",
     "newAIChatFromMessage": "Nový AI chat z této zprávy",
     "viewAIConversation": "Zobrazit konverzaci",
-    "openSourceMessage": "Zobrazit zdrojovou zprávu",
+    "openSourceMessage": "Zdrojová zpráva",
     "fromSourceChatLabel": "Chat vytvořený z finalizované zprávy",
     "aiChatFinishEditingFirst": "Nejprve dokončete úpravy, aby šlo pracovat s AI chatem."
   },
