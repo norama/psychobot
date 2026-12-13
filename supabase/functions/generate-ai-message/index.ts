@@ -1,5 +1,6 @@
 import { withSupabase } from "@supabase/server";
 import { generateMessage, TextGenerationError } from "./generate.ts";
+import { loadChatSummaryTurns } from "./chatSummary.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_SOURCES = 30;
@@ -7,6 +8,7 @@ const MAX_SOURCES = 30;
 type SourceRequest = {
   topicId: string;
   sourceIds: string[];
+  chatMessageId: string | null;
 };
 
 type SourceMessage = {
@@ -29,6 +31,15 @@ function parseSourceRequest(body: unknown): SourceRequest | null {
     return null;
   }
 
+  const chatMessageId = "chat_message_id" in body
+    ? body.chat_message_id
+    : null;
+
+  if (
+    chatMessageId !== null &&
+    (typeof chatMessageId !== "string" || !UUID.test(chatMessageId))
+  ) return null;
+
   const sourceIds: string[] = [];
 
   for (const id of body.source_ids) {
@@ -41,6 +52,7 @@ function parseSourceRequest(body: unknown): SourceRequest | null {
   return {
     topicId: body.topic_id.toLowerCase(),
     sourceIds,
+    chatMessageId: chatMessageId === null ? null : chatMessageId.toLowerCase(),
   };
 }
 
@@ -70,8 +82,16 @@ export default {
       return jsonResponse(
         {
           message:
-            "Zadejte platné téma a seznam nejvýše 30 různých zdrojových zpráv.",
+            "Zadejte platné téma, nejvýše 30 různých zdrojových zpráv a případně platné ID chatu.",
         },
+        400,
+      );
+    }
+
+    // Chat write-ups and ordinary source-based summaries are separate actions.
+    if (input.chatMessageId !== null && input.sourceIds.length > 0) {
+      return jsonResponse(
+        { message: "Pro shrnutí konverzace ponechte seznam zdrojových zpráv prázdný." },
         400,
       );
     }
@@ -136,7 +156,11 @@ export default {
     }
 
     try {
-      const content = await generateMessage(orderedMessages, body);
+      const conversation = input.chatMessageId === null
+        ? []
+        : await loadChatSummaryTurns(ctx, input.topicId, input.chatMessageId);
+
+      const content = await generateMessage(orderedMessages, body, conversation);
 
       return jsonResponse({
         content,
