@@ -18,7 +18,7 @@ import { SendIcon } from '@/ui/icons/SendIcon'
 import { SummaryIcon } from '@/ui/icons/SummaryIcon'
 import { formatMessageText } from '@/util/messageText'
 import { useMessageAIAssistant } from '@/util/useMessageAIAssistant'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CopyMessageLinkButton } from './CopyMessageLinkButton'
 import { DeleteMessageDialog } from './DeleteMessageDialog'
@@ -293,6 +293,23 @@ function MessageEditor({
     onChange: setDraft,
     disabled: locked,
   })
+
+  // Tied to the retained buffer itself (not to whether the editable form is
+  // still mounted), so the warning survives the switch to the frozen,
+  // read-only view once the message gets finalized/shared elsewhere.
+  const retainedDirty = (draft.title ?? '') !== (savedValue.title ?? '') || draft.content !== savedValue.content
+
+  useEffect(() => {
+    if (!retainedDirty) return
+
+    function handleBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, [retainedDirty])
 
   if (locked) {
     return (

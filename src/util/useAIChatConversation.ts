@@ -57,7 +57,10 @@ export function useAIChatConversation(
   const inFlightRef = useRef(false)
   const refreshingRef = useRef(false)
   const refreshSeqRef = useRef(0)
-  const recoverSeqRef = useRef(0)
+  // Coordinates ordinary refreshes, node recovery reads and acknowledged node
+  // saves: each bumps this before writing `message`, so a write only applies
+  // if no newer one has started meanwhile (an older read cannot win).
+  const messageSeqRef = useRef(0)
   const submissionRef = useRef<Request | null>(null)
 
   useEffect(() => {
@@ -115,7 +118,8 @@ export function useAIChatConversation(
     const signal = controllerRef.current?.signal
     if (!signal || signal.aborted) return
 
-    const seq = ++refreshSeqRef.current
+    const callSeq = ++refreshSeqRef.current
+    const messageSeq = ++messageSeqRef.current
     refreshingRef.current = true
 
     try {
@@ -123,11 +127,13 @@ export function useAIChatConversation(
         getAccessibleMessage(chatId, signal),
         getAIChatTurns(chatId, signal),
       ])
-      if (signal.aborted || seq !== refreshSeqRef.current) return
+      if (signal.aborted || callSeq !== refreshSeqRef.current) return
       if (!accessible) throw new Error('Chat is no longer accessible')
 
       const normalized = normalizeTurns(nextTurns)
-      setMessage(accessible.message)
+      // A concurrent node recovery/save may have started after this read: if so,
+      // it owns the message state and this older read must not overwrite it.
+      if (messageSeq === messageSeqRef.current) setMessage(accessible.message)
       setTurns(normalized)
       setNow(Date.now())
       setRefreshFailed(false)
@@ -144,11 +150,11 @@ export function useAIChatConversation(
         settleSubmission(pending.requestId)
       }
     } catch (error) {
-      if (signal.aborted || seq !== refreshSeqRef.current) return
+      if (signal.aborted || callSeq !== refreshSeqRef.current) return
       console.error('Failed to refresh AI chat', error)
       setRefreshFailed(true)
     } finally {
-      if (seq === refreshSeqRef.current) refreshingRef.current = false
+      if (callSeq === refreshSeqRef.current) refreshingRef.current = false
     }
   }, [chatId, settleSubmission])
 
@@ -158,7 +164,9 @@ export function useAIChatConversation(
   // acknowledged save into a reported failure.
   const applyMessageUpdate = useCallback(
     (input: TopicMessageInput) => {
-      recoverSeqRef.current++
+      // Bumping first means this acknowledged save always wins over any
+      // in-flight recovery/refresh read that started earlier.
+      messageSeqRef.current++
       setMessage((previous) => ({
         ...previous,
         title: input.title ?? null,
@@ -175,17 +183,17 @@ export function useAIChatConversation(
     const signal = controllerRef.current?.signal
     if (!signal || signal.aborted) return 'stale'
 
-    const seq = ++recoverSeqRef.current
+    const seq = ++messageSeqRef.current
 
     try {
       const accessible = await getAccessibleMessage(chatId, signal)
-      if (signal.aborted || seq !== recoverSeqRef.current) return 'stale'
+      if (signal.aborted || seq !== messageSeqRef.current) return 'stale'
       if (!accessible) return 'unavailable'
 
       setMessage(accessible.message)
       return 'ok'
     } catch (error) {
-      if (signal.aborted || seq !== recoverSeqRef.current) return 'stale'
+      if (signal.aborted || seq !== messageSeqRef.current) return 'stale'
       console.error('Failed to refresh chat message after a failed save', error)
       return 'failed'
     }
