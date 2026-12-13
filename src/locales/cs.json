@@ -153,6 +153,7 @@
     "deleteSourceHint": "Zpráva bude odstraněna i ze zdrojů navazujícího shrnutí. Text shrnutí zůstane beze změny.",
     "deleteFailed": "Zprávu se nepodařilo smazat. Zkuste to znovu.",
     "locked": "Zpráva je uzamčena",
+    "editFrozenHint": "Zápisek byl mezitím uzamčen na jiné kartě, proto už úpravy nelze uložit. Text níže zůstal zachovaný, můžete si ho zkopírovat.",
     "openingLink": "Otevírání zprávy…",
     "copyLink": "Kopírovat odkaz",
     "linkCopied": "Odkaz zkopírován.",

@@ -103,36 +103,70 @@ export function MessageLockIcon() {
   )
 }
 
-// Read-only card for pages that show a single message, without any actions.
-export function ReadOnlyMessageCard({
+// Card for pages that show a single message, without the topic view's
+// selection/send/delete/chat actions, except for an optional in-place
+// title/content editor (bottom-right edit icon, same placement/styling as
+// the topic view's MessageCard).
+export function MessageDetailCard({
   message,
   isOwn,
   chatNode,
   expanded,
   onToggle,
+  editing = false,
+  editDisabled = false,
+  onEdit,
+  editor,
 }: {
   message: TopicMessage
   isOwn: boolean
   chatNode: boolean
   expanded: boolean
   onToggle: (expanded: boolean) => void
+  editing?: boolean
+  editDisabled?: boolean
+  onEdit?: () => void
+  editor?: ReactNode
 }) {
+  const { t } = useTranslation()
+  const canEdit = onEdit !== undefined && isOwn && message.status === 'draft'
+
   return (
     <div className={messageFrameClassName({ chatNode, isOwn, selected: expanded })}>
-      <MessagePreview
-        message={message}
-        isOwn={isOwn}
-        isSummary={false}
-        selected={expanded}
-        onSelect={() => onToggle(true)}
-        onDeselect={() => onToggle(false)}
-        chatNode={chatNode}
-      />
+      {editing ? (
+        <div className='px-4 pb-4'>{editor}</div>
+      ) : (
+        <>
+          <MessagePreview
+            message={message}
+            isOwn={isOwn}
+            isSummary={false}
+            selected={expanded}
+            onSelect={() => onToggle(true)}
+            onDeselect={() => onToggle(false)}
+            chatNode={chatNode}
+          />
 
-      <div className='flex items-center justify-between gap-3 px-4 pb-3'>
-        <MessageTimestamp message={message} showReadReceipt={isOwn} />
-        {message.status !== 'draft' && <MessageLockIcon />}
-      </div>
+          <div className='flex items-center justify-between gap-3 px-4 pb-3'>
+            <MessageTimestamp message={message} showReadReceipt={isOwn} />
+
+            {expanded && canEdit ? (
+              <Button
+                type='button'
+                variant='secondary'
+                className='inline-flex h-10 w-10 shrink-0 items-center justify-center p-2'
+                title={t('messages.edit')}
+                aria-label={t('messages.edit')}
+                disabled={editDisabled}
+                onClick={onEdit}>
+                <EditIcon />
+              </Button>
+            ) : message.status !== 'draft' ? (
+              <MessageLockIcon />
+            ) : null}
+          </div>
+        </>
+      )}
     </div>
   )
 }

@@ -1,10 +1,17 @@
 import { getAIChat, getAIChatSources, getAIChatTurns, type AIChat, type AIChatSource, type AIChatTurn } from '@/db/aiChats'
-import { getTopicMessages, getAccessibleMessage, type TopicMessage } from '@/db/topicMessages'
+import {
+  getTopicMessages,
+  getAccessibleMessage,
+  updateTopicMessage,
+  type TopicMessage,
+  type TopicMessageInput,
+} from '@/db/topicMessages'
 import { getWorkspaceParticipants } from '@/db/workspaces'
 import type { Topic } from '@/db/topics'
 import { useFixedTheme, useWorkspaceTheme, type useThemeCatalog } from '@/db/theme'
 import { AIChatComposer } from '@/components/AIChatComposer'
-import { ReadOnlyMessageCard } from '@/components/MessageCard'
+import { MessageDetailCard } from '@/components/MessageCard'
+import { WorkspaceMessageComposer } from '@/components/WorkspaceMessageComposer'
 import { AppLink } from '@/ui/AppLink'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
@@ -18,6 +25,10 @@ import { isUuid } from '@/util/uuid'
 import { useEffect, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
+
+// Stable empty reference: AI assistance for the chat node editor works on the
+// current edit buffer only, never on the conversation's turns or origins.
+const NO_SOURCES: Pick<TopicMessage, 'id' | 'title' | 'content'>[] = []
 
 type ChatPageData = {
   message: TopicMessage
@@ -170,8 +181,50 @@ function ChatView({ data, userId }: { data: ChatPageData; userId: string }) {
   const [pendingPath, setPendingPath] = useState<string | null>(null)
   const [messageExpanded, setMessageExpanded] = useState(false)
 
+  // The node's own title/content editor is separate from the chat draft above:
+  // its buffer, dirty/saving state and save/cancel never touch `conversation`'s
+  // unsent chat text, and vice versa.
+  const [nodeEditing, setNodeEditing] = useState(false)
+  const [nodeValue, setNodeValue] = useState<TopicMessageInput>({ title: '', content: '' })
+  const [nodeSavedValue, setNodeSavedValue] = useState<TopicMessageInput>({
+    title: '',
+    content: '',
+  })
+  const [nodeEditorState, setNodeEditorState] = useState({ dirty: false, saving: false })
+
+  const isOwn = message.created_by === userId
+  // Starting or saving a node edit is blocked while the chat itself is busy, to
+  // avoid a node save racing a chat submission/retry (and vice versa).
+  const chatBusy = conversation.draftReadOnly
+  const blocksLeaving = hasUnsentText || nodeEditorState.dirty || nodeEditorState.saving
+
+  function startNodeEdit() {
+    if (chatBusy) return
+    const saved: TopicMessageInput = { title: message.title, content: message.content }
+    setNodeSavedValue(saved)
+    setNodeValue(saved)
+    setNodeEditorState({ dirty: false, saving: false })
+    setNodeEditing(true)
+  }
+
+  function cancelNodeEdit() {
+    setNodeEditing(false)
+    setNodeEditorState({ dirty: false, saving: false })
+  }
+
+  async function saveNodeEdit(input: TopicMessageInput) {
+    await updateTopicMessage(message.id, input)
+    // Reflect the successful save immediately; a later refresh failure must
+    // not turn this acknowledged save into a reported failure.
+    conversation.applyMessageUpdate(input)
+    setNodeEditing(false)
+    // The composer unmounts on success without reporting a final dirty:false,
+    // so clear it here to avoid the leave-guard thinking edits are unsaved.
+    setNodeEditorState({ dirty: false, saving: false })
+  }
+
   useEffect(() => {
-    if (!hasUnsentText) return
+    if (!blocksLeaving) return
 
     function handleBeforeUnload(event: BeforeUnloadEvent) {
       event.preventDefault()
@@ -180,12 +233,12 @@ function ChatView({ data, userId }: { data: ChatPageData; userId: string }) {
 
     window.addEventListener('beforeunload', handleBeforeUnload)
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
-  }, [hasUnsentText])
+  }, [blocksLeaving])
 
-  // Plain clicks on this page's links ask before discarding unsent text.
+  // Plain clicks on this page's links ask before discarding unsent text or edits.
   function guardNavigation(event: MouseEvent<HTMLAnchorElement>, path: string) {
     if (
-      !hasUnsentText ||
+      !blocksLeaving ||
       event.defaultPrevented ||
       event.button !== 0 ||
       event.metaKey ||
@@ -220,12 +273,54 @@ function ChatView({ data, userId }: { data: ChatPageData; userId: string }) {
 
   return (
     <section className='p-4 sm:p-6'>
-      <ReadOnlyMessageCard
+      <MessageDetailCard
         message={message}
-        isOwn={message.created_by === userId}
+        isOwn={isOwn}
         chatNode={origins.length > 0}
         expanded={messageExpanded}
         onToggle={setMessageExpanded}
+        editing={nodeEditing}
+        editDisabled={chatBusy}
+        onEdit={startNodeEdit}
+        editor={
+          locked ? (
+            <div className='flex flex-col gap-3'>
+              <p role='alert' className='text-sm text-red-700'>
+                {t('messages.editFrozenHint')}
+              </p>
+              <TextAreaInput
+                label={t('messages.entryTitle')}
+                value={nodeValue.title ?? ''}
+                onChange={() => {}}
+                readOnly
+              />
+              <TextAreaInput
+                label={t('messages.entryContent')}
+                value={nodeValue.content}
+                onChange={() => {}}
+                readOnly
+              />
+              <div className='flex justify-end'>
+                <Button type='button' variant='secondary' onClick={cancelNodeEdit}>
+                  {t('messages.cancel')}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <WorkspaceMessageComposer
+              topicId={topic.id}
+              sources={NO_SOURCES}
+              mode='edit'
+              value={nodeValue}
+              onChange={setNodeValue}
+              savedValue={nodeSavedValue}
+              disabled={chatBusy}
+              onSave={saveNodeEdit}
+              onCancel={cancelNodeEdit}
+              onStateChange={setNodeEditorState}
+            />
+          )
+        }
       />
 
       {locked && <p className='mt-3 text-sm text-brand-700'>{t('aiChat.locked')}</p>}
@@ -311,8 +406,8 @@ function ChatView({ data, userId }: { data: ChatPageData; userId: string }) {
             onRetry={conversation.retry}
             onRefresh={conversation.refresh}
             readOnly={conversation.draftReadOnly}
-            canSend={conversation.canSend}
-            canRetry={conversation.canRetry}
+            canSend={conversation.canSend && !nodeEditorState.saving}
+            canRetry={conversation.canRetry && !nodeEditorState.saving}
             generating={conversation.generating}
             waiting={conversation.waiting}
             generationFailed={conversation.generationFailed}

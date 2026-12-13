@@ -1,5 +1,5 @@
 import { generateAIChatReply, getAIChatTurns, type AIChatTurn } from '@/db/aiChats'
-import { getAccessibleMessage, type TopicMessage } from '@/db/topicMessages'
+import { getAccessibleMessage, type TopicMessage, type TopicMessageInput } from '@/db/topicMessages'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 // Matches the backend limit, which counts UTF-16 code units.
@@ -151,6 +151,22 @@ export function useAIChatConversation(
     }
   }, [chatId, settleSubmission])
 
+  // The node's title/content are edited separately from the chat draft. Applying
+  // a successful save here reflects it immediately; the following best-effort
+  // refresh only reconciles other fields and must never turn an already
+  // acknowledged save into a reported failure.
+  const applyMessageUpdate = useCallback(
+    (input: TopicMessageInput) => {
+      setMessage((previous) => ({
+        ...previous,
+        title: input.title ?? null,
+        content: input.content,
+      }))
+      void refresh()
+    },
+    [refresh],
+  )
+
   const run = useCallback(
     async (request: Request) => {
       if (inFlightRef.current) return
@@ -259,6 +275,7 @@ export function useAIChatConversation(
 
   return {
     message,
+    applyMessageUpdate,
     turns,
     locked,
     draft,
