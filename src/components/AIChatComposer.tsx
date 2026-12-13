@@ -11,6 +11,8 @@ type AIChatComposerProps = {
   onSend: () => void
   onRetry: () => void
   onRefresh: () => void
+  onSummarize?: () => void
+  summarizeDisabled?: boolean
   readOnly: boolean
   canSend: boolean
   canRetry: boolean
@@ -28,6 +30,8 @@ export function AIChatComposer({
   onSend,
   onRetry,
   onRefresh,
+  onSummarize,
+  summarizeDisabled = false,
   readOnly,
   canSend,
   canRetry,
@@ -99,6 +103,16 @@ export function AIChatComposer({
           {refreshFailed && (
             <Button type='button' variant='secondary' disabled={generating} onClick={onRefresh}>
               {t('aiChat.refresh')}
+            </Button>
+          )}
+
+          {onSummarize && (
+            <Button
+              type='button'
+              variant='secondary'
+              disabled={generating || summarizeDisabled}
+              onClick={onSummarize}>
+              {t('aiChat.summarize')}
             </Button>
           )}
 

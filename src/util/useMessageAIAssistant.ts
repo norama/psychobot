@@ -8,6 +8,7 @@ type UseMessageAIAssistantInput = {
     value: TopicMessageInput;
     onChange: (value: TopicMessageInput) => void;
     disabled?: boolean;
+    chatMessageId?: string;
 };
 
 // Shared AI assistance state/logic for both the new-message composer and the
@@ -19,6 +20,7 @@ export function useMessageAIAssistant({
     value,
     onChange,
     disabled = false,
+    chatMessageId,
 }: UseMessageAIAssistantInput) {
     const [enabled, setEnabled] = useState(false);
     const [instructions, setInstructions] = useState("");
@@ -29,6 +31,7 @@ export function useMessageAIAssistant({
 
     const busy = disabled || generating || proposal !== null;
     const hasMaterial =
+        Boolean(chatMessageId) ||
         sources.length > 0 ||
         value.content.trim().length > 0 ||
         instructions.trim().length > 0;
@@ -55,6 +58,7 @@ export function useMessageAIAssistant({
                 sourceIds: sources.map((source) => source.id),
                 instructions,
                 draft: value.content.trim() ? { ...value } : null,
+                chatMessageId,
             });
 
             if (!request.cancelled) {
@@ -97,6 +101,7 @@ export function useMessageAIAssistant({
         busy,
         disabled,
         hasMaterial,
+        chatMode: Boolean(chatMessageId),
         handleGenerate,
         acceptProposal,
         closeProposal,

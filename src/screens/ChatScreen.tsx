@@ -22,7 +22,7 @@ import type { Role } from '@/util/roleRoute'
 import { getMessageLabel } from '@/util/messageText'
 import { useAIChatConversation } from '@/util/useAIChatConversation'
 import { isUuid } from '@/util/uuid'
-import { useEffect, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
 
@@ -190,6 +190,7 @@ function ChatView({ data, userId }: { data: ChatPageData; userId: string }) {
     title: '',
     content: '',
   })
+  const topRef = useRef<HTMLElement>(null)
   const [nodeNotice, setNodeNotice] = useState<string | null>(null)
   const [nodeEditorState, setNodeEditorState] = useState({ dirty: false, saving: false })
 
@@ -207,6 +208,11 @@ function ChatView({ data, userId }: { data: ChatPageData; userId: string }) {
     setNodeEditorState({ dirty: false, saving: false })
     setNodeNotice(null)
     setNodeEditing(true)
+  }
+
+  function summarizeConversation() {
+    if (!nodeEditing) startNodeEdit()
+    topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   function cancelNodeEdit() {
@@ -284,7 +290,7 @@ function ChatView({ data, userId }: { data: ChatPageData; userId: string }) {
   )
 
   return (
-    <section className='p-4 sm:p-6'>
+    <section ref={topRef} className='scroll-mt-24 p-4 sm:p-6'>
       <MessageDetailCard
         message={message}
         isOwn={isOwn}
@@ -321,6 +327,7 @@ function ChatView({ data, userId }: { data: ChatPageData; userId: string }) {
           ) : (
             <WorkspaceMessageComposer
               topicId={topic.id}
+              chatMessageId={message.id}
               sources={NO_SOURCES}
               mode='edit'
               value={nodeValue}
@@ -424,6 +431,8 @@ function ChatView({ data, userId }: { data: ChatPageData; userId: string }) {
             onSend={conversation.send}
             onRetry={conversation.retry}
             onRefresh={conversation.refresh}
+            onSummarize={summarizeConversation}
+            summarizeDisabled={chatBusy || nodeEditorState.saving}
             readOnly={conversation.draftReadOnly}
             canSend={conversation.canSend && !nodeEditorState.saving}
             canRetry={conversation.canRetry && !nodeEditorState.saving}

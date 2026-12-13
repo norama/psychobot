@@ -11,11 +11,13 @@ import {
 
 type WorkspaceMessageComposerProps = Omit<PreparationEntryComposerProps, 'afterActions'> & {
   topicId: string
+  chatMessageId?: string
   sources: Pick<TopicMessage, 'id' | 'title' | 'content'>[]
 }
 
 export function WorkspaceMessageComposer({
   topicId,
+  chatMessageId,
   sources,
   value,
   onChange,
@@ -24,7 +26,14 @@ export function WorkspaceMessageComposer({
   ...composerProps
 }: WorkspaceMessageComposerProps) {
   const { t } = useTranslation()
-  const assistant = useMessageAIAssistant({ topicId, sources, value, onChange, disabled })
+  const assistant = useMessageAIAssistant({
+    topicId,
+    sources,
+    value,
+    onChange,
+    disabled,
+    chatMessageId,
+  })
 
   return (
     <>

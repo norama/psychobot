@@ -12,6 +12,7 @@ type GenerateAIMessageInput = {
     sourceIds: string[];
     instructions: string;
     draft: TopicMessageInput | null;
+    chatMessageId?: string;
 };
 
 export async function generateAIMessage(
@@ -25,6 +26,9 @@ export async function generateAIMessage(
                 source_ids: input.sourceIds,
                 instructions: input.instructions,
                 draft: input.draft,
+                ...(input.chatMessageId
+                    ? { chat_message_id: input.chatMessageId }
+                    : {}),
             },
         },
     );

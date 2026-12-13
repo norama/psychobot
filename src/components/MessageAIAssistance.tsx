@@ -28,7 +28,9 @@ export function MessageAIAssistance({ sources, assistant }: MessageAIAssistanceP
       aria-label={t('messageAI.assistance')}
       aria-busy={generating}
       className='space-y-4 rounded-xl border border-brand-200 bg-brand-50 p-4'>
-      <p className='text-sm text-brand-700'>{t('messageAI.help')}</p>
+      <p className='text-sm text-brand-700'>
+        {t(assistant.chatMode ? 'messageAI.chatHelp' : 'messageAI.help')}
+      </p>
 
       {sources.length > 0 && (
         <div>
@@ -74,7 +76,7 @@ export function MessageAIAssistance({ sources, assistant }: MessageAIAssistanceP
           pending={generating}
           pendingLabel={t('messageAI.generating')}
           onClick={() => void handleGenerate()}>
-          {t('messageAI.generate')}
+          {t(assistant.chatMode ? 'messageAI.generateChat' : 'messageAI.generate')}
         </Button>
       </div>
     </section>

@@ -202,6 +202,7 @@
     "aiChatFinishEditingFirst": "Nejprve dokončete úpravy, aby šlo pracovat s AI chatem."
   },
   "aiChat": {
+    "summarize": "Shrnout",
     "loading": "Načítám AI chat…",
     "unavailable": "AI chat není dostupný.",
     "loadFailed": "AI chat se nepodařilo načíst. Zkuste obnovit stránku.",
@@ -242,6 +243,8 @@
     "instructions": "Pokyny pro AI (nepovinné)",
     "instructionsPlaceholder": "Například: Zkrať text a zachovej jeho hlavní myšlenku.",
     "generate": "Vygenerovat návrh",
+    "chatHelp": "Návrh vychází z uložené konverzace a aktuálního textu v editoru. Text v editoru se nezmění, dokud návrh nepoužijete, a zpráva se uloží až vaším kliknutím na Uložit.",
+    "generateChat": "Shrnout konverzaci",
     "generating": "Vytvářím návrh…",
     "generateFailed": "Návrh AI se nepodařilo vytvořit. Rozepsaný text zůstal zachován. Zkuste to znovu.",
     "noMaterial": "Zadejte pokyny, napište text nebo vyberte zdrojové zprávy.",
