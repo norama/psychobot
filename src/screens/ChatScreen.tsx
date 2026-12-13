@@ -4,6 +4,7 @@ import { getWorkspaceParticipants } from '@/db/workspaces'
 import type { Topic } from '@/db/topics'
 import { useFixedTheme, useWorkspaceTheme, type useThemeCatalog } from '@/db/theme'
 import { AIChatComposer } from '@/components/AIChatComposer'
+import { ReadOnlyMessageCard } from '@/components/MessageCard'
 import { AppLink } from '@/ui/AppLink'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
@@ -151,10 +152,10 @@ export function ChatScreen({
   }
 
   // Keyed so that conversation state and async results never cross accounts or chats.
-  return <ChatView key={`${userId}:${state.data.message.id}`} data={state.data} />
+  return <ChatView key={`${userId}:${state.data.message.id}`} data={state.data} userId={userId} />
 }
 
-function ChatView({ data }: { data: ChatPageData }) {
+function ChatView({ data, userId }: { data: ChatPageData; userId: string }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { topic, workspaceId, role, chat, origins } = data
@@ -166,6 +167,7 @@ function ChatView({ data }: { data: ChatPageData }) {
   const navigationBlocked = conversation.generating
   useNavigationLock(navigationBlocked)
   const [pendingPath, setPendingPath] = useState<string | null>(null)
+  const [messageExpanded, setMessageExpanded] = useState(false)
 
   useEffect(() => {
     if (!hasUnsentText) return
@@ -217,17 +219,15 @@ function ChatView({ data }: { data: ChatPageData }) {
 
   return (
     <section className='p-4 sm:p-6'>
-      <article className='rounded-2xl border border-brand-200 bg-white p-5'>
-        <h1 className='break-words text-lg font-semibold'>
-          {getMessageLabel(message, t('messages.untitled'))}
-        </h1>
+      <ReadOnlyMessageCard
+        message={message}
+        isOwn={message.created_by === userId}
+        chatNode={origins.length > 0}
+        expanded={messageExpanded}
+        onToggle={setMessageExpanded}
+      />
 
-        <div className='mt-3'>
-          <MarkdownContent>{message.content}</MarkdownContent>
-        </div>
-
-        {locked && <p className='mt-3 text-sm text-brand-700'>{t('aiChat.locked')}</p>}
-      </article>
+      {locked && <p className='mt-3 text-sm text-brand-700'>{t('aiChat.locked')}</p>}
 
       {chat.opening_instructions.trim() !== '' && (
         <section className='mt-6'>

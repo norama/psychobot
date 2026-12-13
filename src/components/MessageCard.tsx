@@ -64,7 +64,78 @@ type MessageCardProps = {
 type MessagePreviewProps = Pick<
   MessageCardProps,
   'message' | 'isOwn' | 'isSummary' | 'selected' | 'onSelect'
-> & { chatNode: boolean }
+> & {
+  chatNode: boolean
+  // When given, clicking an already selected message calls it (e.g. to collapse).
+  onDeselect?: () => void
+}
+
+export function messageFrameClassName({
+  chatNode,
+  isOwn,
+  selected,
+}: {
+  chatNode: boolean
+  isOwn: boolean
+  selected: boolean
+}) {
+  return `min-w-0 flex-1 rounded-2xl border transition-colors ${
+    chatNode ? 'border-dashed' : ''
+  } ${isOwn ? '' : 'border-l-4 border-l-brand-500 hover:border-l-brand-700'} ${
+    selected
+      ? `border-brand-700 ring-1 ring-brand-700 ${isOwn ? 'bg-brand-100' : 'bg-white'}`
+      : isOwn
+        ? 'border-brand-200 bg-brand-50 hover:border-brand-500 hover:bg-brand-100'
+        : 'border-brand-300 bg-white hover:border-brand-500'
+  }`
+}
+
+export function MessageLockIcon() {
+  const { t } = useTranslation()
+
+  return (
+    <span
+      className='inline-flex h-10 w-10 shrink-0 items-center justify-center text-brand-700'
+      title={t('messages.locked')}>
+      <LockIcon />
+      <span className='sr-only'>{t('messages.locked')}</span>
+    </span>
+  )
+}
+
+// Read-only card for pages that show a single message, without any actions.
+export function ReadOnlyMessageCard({
+  message,
+  isOwn,
+  chatNode,
+  expanded,
+  onToggle,
+}: {
+  message: TopicMessage
+  isOwn: boolean
+  chatNode: boolean
+  expanded: boolean
+  onToggle: (expanded: boolean) => void
+}) {
+  return (
+    <div className={messageFrameClassName({ chatNode, isOwn, selected: expanded })}>
+      <MessagePreview
+        message={message}
+        isOwn={isOwn}
+        isSummary={false}
+        selected={expanded}
+        onSelect={() => onToggle(true)}
+        onDeselect={() => onToggle(false)}
+        chatNode={chatNode}
+      />
+
+      <div className='flex items-center justify-between gap-3 px-4 pb-3'>
+        <MessageTimestamp message={message} showReadReceipt={isOwn} />
+        {message.status !== 'draft' && <MessageLockIcon />}
+      </div>
+    </div>
+  )
+}
 
 function MessagePreview({
   message,
@@ -73,6 +144,7 @@ function MessagePreview({
   selected,
   onSelect,
   chatNode,
+  onDeselect,
 }: MessagePreviewProps) {
   const { t } = useTranslation()
   const collapsed = !selected
@@ -89,6 +161,7 @@ function MessagePreview({
   function selectMessage() {
     if (window.getSelection()?.toString()) return
     if (!selected) onSelect()
+    else onDeselect?.()
   }
 
   return (
@@ -329,15 +402,7 @@ export function MessageCard({
       } ${isOwn ? 'ml-auto' : 'mr-auto'}`}>
       <div className='min-w-0 flex-1'>
         <div
-          className={`min-w-0 flex-1 rounded-2xl border transition-colors ${
-            chatNode ? 'border-dashed' : ''
-          } ${isOwn ? '' : 'border-l-4 border-l-brand-500 hover:border-l-brand-700'} ${
-            selected
-              ? `border-brand-700 ring-1 ring-brand-700 ${isOwn ? 'bg-brand-100' : 'bg-white'}`
-              : isOwn
-                ? 'border-brand-200 bg-brand-50 hover:border-brand-500 hover:bg-brand-100'
-                : 'border-brand-300 bg-white hover:border-brand-500'
-          }`}>
+          className={messageFrameClassName({ chatNode, isOwn, selected })}>
           {editing ? (
             <div className='px-4 pb-4'>
               {isSummary && (
@@ -418,12 +483,7 @@ export function MessageCard({
                         </Button>
                       </div>
                     ) : message.status !== 'draft' ? (
-                      <span
-                        className='inline-flex h-10 w-10 shrink-0 items-center justify-center text-brand-700'
-                        title={t('messages.locked')}>
-                        <LockIcon />
-                        <span className='sr-only'>{t('messages.locked')}</span>
-                      </span>
+                      <MessageLockIcon />
                     ) : null}
                   </div>
                 )}
