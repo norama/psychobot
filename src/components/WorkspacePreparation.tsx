@@ -31,11 +31,6 @@ import { useMessageRoute } from '@/util/useMessageRoute'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router'
-import {
-  AI_CHAT_INSTRUCTIONS_MAX_LENGTH,
-  AIChatStartDialog,
-  countInstructionCharacters,
-} from './AIChatStartDialog'
 import { MessageTreeView, type TopicChatActions } from './MessageTreeView'
 import { SharedMessageList } from './SharedMessageList'
 import { WorkspaceMessageComposer } from './WorkspaceMessageComposer'
@@ -55,11 +50,6 @@ type EntriesState =
       attachedChatIds: ReadonlySet<string>
       chatSourceIds: ReadonlyMap<string, string>
     }
-
-type ChatDialogState = {
-  mode: 'attach' | 'fromSource'
-  messageId: string
-}
 
 const EMPTY_DRAFT: TopicMessageInput = { title: '', content: '' }
 const NO_CHAT_IDS: ReadonlySet<string> = new Set()
@@ -128,8 +118,6 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
   const pendingSummaryIdRef = useRef<string | null>(null)
   const composerRef = useRef<HTMLDivElement>(null)
   const [pendingDraftContent, setPendingDraftContent] = useState<string | null>(null)
-  const [chatDialog, setChatDialog] = useState<ChatDialogState | null>(null)
-  const [chatInstructions, setChatInstructions] = useState('')
   const [chatError, setChatError] = useState<string | null>(null)
   const [chatPending, setChatPending] = useState(false)
   const chatRequestRef = useRef<object | null>(null)
@@ -151,8 +139,6 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
 
   useEffect(() => {
     chatRequestRef.current = null
-    setChatDialog(null)
-    setChatInstructions('')
     setChatError(null)
     setChatPending(false)
   }, [topicId, userId])
@@ -536,43 +522,10 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
 
     return hrefs
   }, [state, topicId, location.pathname, location.search])
-  const chatSourceMessage =
-    chatDialog && state.status === 'ready'
-      ? state.entries.find((entry) => entry.id === chatDialog.messageId)
-      : undefined
-  const chatSource = chatSourceMessage
-    ? {
-        title: getMessageLabel(chatSourceMessage, t('messages.untitled')),
-        content: chatSourceMessage.content,
-      }
-    : null
-
-  function openChatDialog(mode: ChatDialogState['mode'], id: string) {
-    if (chatBlocked) return
-
-    setChatError(null)
-    setChatInstructions('')
-    setChatDialog({ mode, messageId: id })
-  }
-
-  function handleChatCancel() {
-    if (chatPending) return
-
-    setChatDialog(null)
-    setChatError(null)
-  }
-
-  async function handleChatConfirm() {
-    const dialog = chatDialog
+  async function handleChatStart(mode: 'attach' | 'fromSource', messageId: string) {
     const controller = controllerRef.current
 
-    if (
-      !dialog ||
-      !controller ||
-      controller.signal.aborted ||
-      chatRequestRef.current !== null ||
-      countInstructionCharacters(chatInstructions) > AI_CHAT_INSTRUCTIONS_MAX_LENGTH
-    ) {
+    if (chatBlocked || !controller || controller.signal.aborted || chatRequestRef.current !== null) {
       return
     }
 
@@ -584,13 +537,12 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
     try {
       // The returned ID is kept and navigated to directly; no follow-up read runs first.
       const chatId =
-        dialog.mode === 'attach'
-          ? await attachAIChat(dialog.messageId, chatInstructions)
-          : await createAIChatFromSource(dialog.messageId, chatInstructions)
+        mode === 'attach'
+          ? await attachAIChat(messageId)
+          : await createAIChatFromSource(messageId)
 
       if (controller.signal.aborted || chatRequestRef.current !== request) return
 
-      setChatDialog(null)
       navigate(`/chat/${chatId}`)
     } catch (error) {
       if (controller.signal.aborted || chatRequestRef.current !== request) return
@@ -611,9 +563,9 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
           attachedChatIds,
           sourceHrefs: chatSourceHrefs,
           disabled: chatBlocked,
-          onStart: (id) => openChatDialog('attach', id),
+          onStart: (id) => void handleChatStart('attach', id),
           onContinue: (id) => navigate(`/chat/${id}`),
-          onNewFromSource: (id) => openChatDialog('fromSource', id),
+          onNewFromSource: (id) => void handleChatStart('fromSource', id),
           onView: (id) => navigate(`/chat/${id}`),
         }
       : undefined
@@ -643,6 +595,12 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
       {sendNotice && (
         <p role='status' className='mt-3 text-sm text-brand-700'>
           {sendNotice}
+        </p>
+      )}
+
+      {chatError && (
+        <p role='alert' className='mt-3 text-sm text-red-700'>
+          {chatError}
         </p>
       )}
 
@@ -763,22 +721,6 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
             />
           </div>
         </div>
-      )}
-      {chatDialog && (
-        <AIChatStartDialog
-          title={
-            chatDialog.mode === 'attach'
-              ? t('messages.startAIChat')
-              : t('messages.newAIChatFromMessage')
-          }
-          source={chatSource}
-          value={chatInstructions}
-          onChange={setChatInstructions}
-          onCancel={handleChatCancel}
-          onConfirm={() => void handleChatConfirm()}
-          pending={chatPending}
-          error={chatError}
-        />
       )}
       {pendingDraftContent !== null && (
         <Dialog

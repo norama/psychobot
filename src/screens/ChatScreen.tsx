@@ -159,7 +159,7 @@ export function ChatScreen({
 function ChatView({ data, userId }: { data: ChatPageData; userId: string }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { topic, workspaceId, role, chat, origins } = data
+  const { topic, workspaceId, role, origins } = data
   const conversation = useAIChatConversation(data.message.id, {
     message: data.message,
     turns: data.turns,
@@ -229,15 +229,6 @@ function ChatView({ data, userId }: { data: ChatPageData; userId: string }) {
       />
 
       {locked && <p className='mt-3 text-sm text-brand-700'>{t('aiChat.locked')}</p>}
-
-      {chat.opening_instructions.trim() !== '' && (
-        <section className='mt-6'>
-          <h2 className='font-semibold'>{t('aiChat.openingInstructionsTitle')}</h2>
-          <p className='mt-2 whitespace-pre-wrap break-words text-brand-800'>
-            {chat.opening_instructions}
-          </p>
-        </section>
-      )}
 
       {origins.length > 0 && (
         <section className='mt-6'>
@@ -309,7 +300,7 @@ function ChatView({ data, userId }: { data: ChatPageData; userId: string }) {
                 />
               </>
             )}
-            <div className='text-right'>{backLink}</div>
+            <div className='text-left'>{backLink}</div>
           </div>
         ) : (
           <AIChatComposer

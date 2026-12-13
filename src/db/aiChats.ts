@@ -4,7 +4,6 @@ import { handleError } from "./util";
 
 export type AIChat = {
     message_id: string;
-    opening_instructions: string;
     created_at: string;
 };
 
@@ -117,7 +116,7 @@ export async function getAIChat(
     signal?: AbortSignal,
 ): Promise<AIChat | null> {
     const query = db.from("ai_chats")
-        .select("message_id, opening_instructions, created_at")
+        .select("message_id, created_at")
         .eq("message_id", messageId);
 
     if (signal) query.abortSignal(signal);
@@ -172,11 +171,9 @@ export async function getAIChatTurns(
 
 export async function attachAIChat(
     messageId: string,
-    openingInstructions = "",
 ): Promise<string> {
     const { data, error } = await db.rpc("attach_ai_chat", {
         p_message_id: messageId,
-        p_opening_instructions: openingInstructions,
     });
     if (error) throw error;
     if (!isNonblankString(data)) {
@@ -187,11 +184,9 @@ export async function attachAIChat(
 
 export async function createAIChatFromSource(
     sourceMessageId: string,
-    openingInstructions = "",
 ): Promise<string> {
     const { data, error } = await db.rpc("create_ai_chat_from_source", {
         p_source_message_id: sourceMessageId,
-        p_opening_instructions: openingInstructions,
     });
     if (error) throw error;
     if (!isNonblankString(data)) {
