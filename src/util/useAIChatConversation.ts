@@ -57,6 +57,7 @@ export function useAIChatConversation(
   const inFlightRef = useRef(false)
   const refreshingRef = useRef(false)
   const refreshSeqRef = useRef(0)
+  const recoverSeqRef = useRef(0)
   const submissionRef = useRef<Request | null>(null)
 
   useEffect(() => {
@@ -157,6 +158,7 @@ export function useAIChatConversation(
   // acknowledged save into a reported failure.
   const applyMessageUpdate = useCallback(
     (input: TopicMessageInput) => {
+      recoverSeqRef.current++
       setMessage((previous) => ({
         ...previous,
         title: input.title ?? null,
@@ -166,6 +168,28 @@ export function useAIChatConversation(
     },
     [refresh],
   )
+
+  // Re-reads only the node itself after a failed node save, so it can neither
+  // touch the turns or chat draft nor mark the chat refresh as failed. Never writes.
+  const recoverMessage = useCallback(async (): Promise<'ok' | 'unavailable' | 'failed' | 'stale'> => {
+    const signal = controllerRef.current?.signal
+    if (!signal || signal.aborted) return 'stale'
+
+    const seq = ++recoverSeqRef.current
+
+    try {
+      const accessible = await getAccessibleMessage(chatId, signal)
+      if (signal.aborted || seq !== recoverSeqRef.current) return 'stale'
+      if (!accessible) return 'unavailable'
+
+      setMessage(accessible.message)
+      return 'ok'
+    } catch (error) {
+      if (signal.aborted || seq !== recoverSeqRef.current) return 'stale'
+      console.error('Failed to refresh chat message after a failed save', error)
+      return 'failed'
+    }
+  }, [chatId])
 
   const run = useCallback(
     async (request: Request) => {
@@ -276,6 +300,7 @@ export function useAIChatConversation(
   return {
     message,
     applyMessageUpdate,
+    recoverMessage,
     turns,
     locked,
     draft,

@@ -11,6 +11,7 @@ import { ChatStartIcon } from '@/ui/icons/ChatStartIcon'
 import { ChatViewIcon } from '@/ui/icons/ChatViewIcon'
 import { DeleteIcon } from '@/ui/icons/DeleteIcon'
 import { EditIcon } from '@/ui/icons/EditIcon'
+import { TextAreaInput } from '@/ui/TextAreaInput'
 import { LockIcon } from '@/ui/icons/LockIcon'
 import { ReceivedIcon } from '@/ui/icons/ReceivedIcon'
 import { SendIcon } from '@/ui/icons/SendIcon'
@@ -54,6 +55,8 @@ type MessageCardProps = {
   onDelete: () => Promise<void>
   onCancel: () => void
   onSave: (input: TopicMessageInput) => Promise<void>
+  onSaveError?: (error: unknown) => void
+  editNotice?: string | null
   onEditorStateChange: (state: { dirty: boolean; saving: boolean }) => void
   onSend?: () => Promise<void>
   sendDisabled?: boolean
@@ -257,7 +260,7 @@ function MessagePreview({
 
 type MessageEditorProps = Pick<
   MessageCardProps,
-  'message' | 'topicId' | 'summarySources' | 'onSave' | 'onCancel'
+  'message' | 'topicId' | 'summarySources' | 'onSave' | 'onSaveError' | 'editNotice' | 'onCancel'
 > & {
   onStateChange: MessageCardProps['onEditorStateChange']
 }
@@ -270,6 +273,8 @@ function MessageEditor({
   topicId,
   summarySources,
   onSave,
+  onSaveError,
+  editNotice,
   onCancel,
   onStateChange,
 }: MessageEditorProps) {
@@ -279,12 +284,42 @@ function MessageEditor({
     content: message.content,
   }))
   const [draft, setDraft] = useState<TopicMessageInput>(savedValue)
+  // The editor stays mounted when the message gets finalized or shared elsewhere.
+  const locked = message.status !== 'draft'
   const assistant = useMessageAIAssistant({
     topicId,
     sources: summarySources,
     value: draft,
     onChange: setDraft,
+    disabled: locked,
   })
+
+  if (locked) {
+    return (
+      <div className='mt-3 flex flex-col gap-3'>
+        <p role='alert' className='text-sm text-red-700'>
+          {t('messages.editFrozenHint')}
+        </p>
+        <TextAreaInput
+          label={t('messages.entryTitle')}
+          value={draft.title ?? ''}
+          onChange={() => {}}
+          readOnly
+        />
+        <TextAreaInput
+          label={t('messages.entryContent')}
+          value={draft.content}
+          onChange={() => {}}
+          readOnly
+        />
+        <div className='flex justify-end'>
+          <Button type='button' variant='secondary' onClick={onCancel}>
+            {t('messages.cancel')}
+          </Button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <>
@@ -293,6 +328,7 @@ function MessageEditor({
         onChange={setDraft}
         savedValue={savedValue}
         onSave={onSave}
+        onSaveError={onSaveError}
         onCancel={onCancel}
         onStateChange={onStateChange}
         mode='edit'
@@ -313,6 +349,12 @@ function MessageEditor({
           </div>
         }
       />
+
+      {editNotice && (
+        <p role='alert' className='mt-2 text-sm text-red-700'>
+          {editNotice}
+        </p>
+      )}
 
       {assistant.proposal && (
         <MessageProposalDialog
@@ -372,6 +414,8 @@ export function MessageCard({
   onEdit,
   onCancel,
   onSave,
+  onSaveError,
+  editNotice,
   onEditorStateChange,
   onDelete,
   onSend,
@@ -452,6 +496,8 @@ export function MessageCard({
                 topicId={topicId}
                 summarySources={summarySources}
                 onSave={onSave}
+                onSaveError={onSaveError}
+                editNotice={editNotice}
                 onCancel={onCancel}
                 onStateChange={onEditorStateChange}
               />

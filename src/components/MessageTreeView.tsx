@@ -26,6 +26,8 @@ type MessageTreeViewProps = {
   selectedMessageId: string | null
   onSelect: (messageId: string | null) => void
   onUpdate: (messageId: string, input: TopicMessageInput) => Promise<void>
+  onSaveError?: (messageId: string, error: unknown) => void
+  editNotice?: { messageId: string; text: string } | null
   onDelete: (messageId: string) => Promise<void>
   onSend?: (messageId: string) => Promise<void>
   onWriteMessage: () => void
@@ -77,6 +79,8 @@ function MessageView(props: MessageViewProps) {
     selectedMessageId,
     onSelect,
     onUpdate,
+    onSaveError,
+    editNotice,
     onDelete,
     onCancelEdit,
     messageId,
@@ -151,6 +155,8 @@ function MessageView(props: MessageViewProps) {
             await onUpdate(messageId, input)
             onEdit(null)
           }}
+          onSaveError={onSaveError ? (error) => onSaveError(messageId, error) : undefined}
+          editNotice={editNotice?.messageId === messageId ? editNotice.text : null}
           onEditorStateChange={onEditorStateChange}
           onSend={onSend ? () => onSend(messageId) : undefined}
           sendDisabled={sendDisabled}
@@ -218,6 +224,8 @@ export function MessageTreeView({
   selectedMessageId,
   onSelect,
   onUpdate,
+  onSaveError,
+  editNotice,
   onDelete,
   onSend,
   onWriteMessage,
@@ -376,6 +384,8 @@ export function MessageTreeView({
             selectedMessageId={selectedMessageId}
             onSelect={onSelect}
             onUpdate={onUpdate}
+            onSaveError={onSaveError}
+            editNotice={editNotice}
             onDelete={onDelete}
             expanded={expanded}
             ancestors={ancestors}

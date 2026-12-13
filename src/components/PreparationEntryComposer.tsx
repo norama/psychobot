@@ -11,6 +11,7 @@ export type PreparationEntryComposerProps = {
   titleLabel?: string
   contentLabel?: string
   onSave: (input: TopicMessageInput) => Promise<void>
+  onSaveError?: (error: unknown) => void
   onStateChange: (state: { dirty: boolean; saving: boolean }) => void
   onCancel?: () => void
   mode?: 'create' | 'edit'
@@ -26,6 +27,7 @@ export function PreparationEntryComposer({
   titleLabel,
   contentLabel,
   onSave,
+  onSaveError,
   onStateChange,
   onCancel,
   mode = 'create',
@@ -75,6 +77,12 @@ export function PreparationEntryComposer({
     } catch (error) {
       console.error('Failed to save preparation entry', error)
       setFailed(true)
+      // Recovery is best effort and must never replace the original save error.
+      try {
+        onSaveError?.(error)
+      } catch (recoveryError) {
+        console.error('Failed to start recovery after save error', recoveryError)
+      }
     } finally {
       setSaving(false)
     }

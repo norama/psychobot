@@ -117,6 +117,8 @@
     "saved": "Zápisek uložen.",
     "refreshFailed": "Zápisek je uložen, ale seznam se nepodařilo aktualizovat. Obnovte stránku.",
     "messageUnavailable": "Zápisek není dostupný v tomto tématu.",
+    "editUnavailable": "Zápisek už není dostupný, proto úpravy nelze uložit. Váš text zůstal zachován, můžete si ho zkopírovat.",
+    "editRecoveryFailed": "Aktuální stav zápisku se nepodařilo ověřit. Váš text zůstal zachován. Zkuste to znovu.",
     "overview": "Přehled tématu",
     "showSources": "Zobrazit zdroje ({{count}})",
     "hideSources": "Skrýt zdroje ({{count}})",

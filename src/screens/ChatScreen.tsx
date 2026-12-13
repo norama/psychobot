@@ -190,6 +190,7 @@ function ChatView({ data, userId }: { data: ChatPageData; userId: string }) {
     title: '',
     content: '',
   })
+  const [nodeNotice, setNodeNotice] = useState<string | null>(null)
   const [nodeEditorState, setNodeEditorState] = useState({ dirty: false, saving: false })
 
   const isOwn = message.created_by === userId
@@ -204,15 +205,18 @@ function ChatView({ data, userId }: { data: ChatPageData; userId: string }) {
     setNodeSavedValue(saved)
     setNodeValue(saved)
     setNodeEditorState({ dirty: false, saving: false })
+    setNodeNotice(null)
     setNodeEditing(true)
   }
 
   function cancelNodeEdit() {
+    setNodeNotice(null)
     setNodeEditing(false)
     setNodeEditorState({ dirty: false, saving: false })
   }
 
   async function saveNodeEdit(input: TopicMessageInput) {
+    setNodeNotice(null)
     await updateTopicMessage(message.id, input)
     // Reflect the successful save immediately; a later refresh failure must
     // not turn this acknowledged save into a reported failure.
@@ -221,6 +225,14 @@ function ChatView({ data, userId }: { data: ChatPageData; userId: string }) {
     // The composer unmounts on success without reporting a final dirty:false,
     // so clear it here to avoid the leave-guard thinking edits are unsaved.
     setNodeEditorState({ dirty: false, saving: false })
+  }
+
+  // After a failed save the buffer stays as is; only the node's status is re-read.
+  async function recoverNodeEdit() {
+    setNodeNotice(null)
+    const result = await conversation.recoverMessage()
+    if (result === 'unavailable') setNodeNotice(t('messages.editUnavailable'))
+    else if (result === 'failed') setNodeNotice(t('messages.editRecoveryFailed'))
   }
 
   useEffect(() => {
@@ -316,12 +328,19 @@ function ChatView({ data, userId }: { data: ChatPageData; userId: string }) {
               savedValue={nodeSavedValue}
               disabled={chatBusy}
               onSave={saveNodeEdit}
+              onSaveError={() => void recoverNodeEdit()}
               onCancel={cancelNodeEdit}
               onStateChange={setNodeEditorState}
             />
           )
         }
       />
+
+      {nodeEditing && !locked && nodeNotice && (
+        <p role='alert' className='mt-3 text-sm text-red-700'>
+          {nodeNotice}
+        </p>
+      )}
 
       {locked && <p className='mt-3 text-sm text-brand-700'>{t('aiChat.locked')}</p>}
 

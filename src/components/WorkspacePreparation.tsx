@@ -12,6 +12,7 @@ import {
 import {
   createTopicMessage,
   deleteTopicMessage,
+  getTopicMessage,
   getTopicMessages,
   shareTopicMessage,
   updateTopicMessage,
@@ -112,6 +113,8 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
   const [sendNotice, setSendNotice] = useState<string | null>(null)
   const [sendRefreshFailed, setSendRefreshFailed] = useState(false)
   const [refreshFailed, setRefreshFailed] = useState(false)
+  const [editNotice, setEditNotice] = useState<{ messageId: string; text: string } | null>(null)
+  const editRecoverySeqRef = useRef(0)
   const controllerRef = useRef<AbortController | null>(null)
   const selectionRestoredRef = useRef(false)
   const [summarySourceIds, setSummarySourceIds] = useState<string[]>([])
@@ -319,6 +322,8 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
     }
 
     setRefreshFailed(false)
+    setEditNotice(null)
+    editRecoverySeqRef.current++
 
     await updateTopicMessage(id, input)
     if (controller.signal.aborted) return
@@ -348,6 +353,40 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
       console.error('Failed to refresh messages after editing', error)
       setRefreshFailed(true)
       setState({ status: 'error' })
+    }
+  }
+
+  // Best effort after a failed edit save: reads the message again without
+  // touching the editor buffer and never retries the write.
+  async function handleUpdateError(id: string) {
+    const controller = controllerRef.current
+    if (!controller || controller.signal.aborted) return
+
+    const seq = ++editRecoverySeqRef.current
+    setEditNotice(null)
+
+    try {
+      const latest = await getTopicMessage(topicId, id, controller.signal)
+      if (controller.signal.aborted || seq !== editRecoverySeqRef.current) return
+
+      if (!latest) {
+        setEditNotice({ messageId: id, text: t('messages.editUnavailable') })
+        return
+      }
+
+      setState((previous) =>
+        previous.status !== 'ready'
+          ? previous
+          : {
+              ...previous,
+              entries: previous.entries.map((entry) => (entry.id === id ? latest : entry)),
+            },
+      )
+    } catch (error) {
+      if (controller.signal.aborted || seq !== editRecoverySeqRef.current) return
+
+      console.error('Failed to refresh message after a failed save', error)
+      setEditNotice({ messageId: id, text: t('messages.editRecoveryFailed') })
     }
   }
 
@@ -646,6 +685,8 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
               chooseMessage(id)
             }}
             onUpdate={handleUpdate}
+            onSaveError={(id) => void handleUpdateError(id)}
+            editNotice={editNotice}
             onDelete={handleDelete}
             onSend={handleSend}
             sendDisabled={composerState.saving || pendingSummaryIdRef.current !== null}
