@@ -20,6 +20,8 @@ export function CopyTextButton({ text, variant = 'secondary' }: CopyTextButtonPr
     try {
       await navigator.clipboard.writeText(text)
       setStatus('copied')
+
+      window.setTimeout(() => setStatus('idle'), 2000)
     } catch (error) {
       console.error('Failed to copy text', error)
       setStatus('error')

@@ -224,6 +224,8 @@
     "messageTooLong": "Zpráva je příliš dlouhá. Zkraťte ji prosím.",
     "discardTitle": "Opustit stránku?",
     "discardHint": "Máte nedokončenou nebo neodeslanou zprávu. Pokud stránku opustíte, text se zahodí.",
+    "discardLockedHint": "Zpráva je uzamčena, váš neodeslaný text už nelze odeslat. Pokud stránku opustíte, text se zahodí. Nejdřív si ho můžete zkopírovat.",
+    "lockedUnsent": "Zpráva je uzamčena, proto už text nelze upravit ani odeslat. Můžete si ho zkopírovat.",
     "roles": {
       "user": "Vy",
       "assistant": "AI"

@@ -15,10 +15,11 @@ function normalizeTurns(turns: AIChatTurn[]) {
   return [...byId.values()].sort((a, b) => a.position - b.position)
 }
 
-function findUnanswered(turns: AIChatTurn[]): UserTurn | null {
+function findUnanswered(turns: AIChatTurn[], completedId: string | null): UserTurn | null {
   for (const turn of turns) {
     if (
       turn.role === 'user' &&
+      turn.request_id.toLowerCase() !== completedId &&
       (turn.reply_status === 'pending' || turn.reply_status === 'failed')
     ) {
       return turn
@@ -45,7 +46,9 @@ export function useAIChatConversation(
   const [submission, setSubmission] = useState<Request | null>(null)
   const [busy, setBusy] = useState<{ requestId: string; until: number } | null>(null)
   const [generating, setGenerating] = useState(false)
-  const [generationFailed, setGenerationFailed] = useState(false)
+  const [failedRequestId, setFailedRequestId] = useState<string | null>(null)
+  // A completion acknowledged by the backend outranks stale saved rows until a refresh succeeds.
+  const [completedId, setCompletedId] = useState<string | null>(null)
   const [refreshFailed, setRefreshFailed] = useState(false)
   const [inputError, setInputError] = useState<'blank' | 'tooLong' | null>(null)
   const [now, setNow] = useState(() => Date.now())
@@ -63,7 +66,7 @@ export function useAIChatConversation(
   }, [])
 
   const locked = message.status !== 'draft'
-  const unanswered = findUnanswered(turns)
+  const unanswered = findUnanswered(turns, completedId)
 
   const active: Request | null = unanswered
     ? { requestId: unanswered.request_id, content: unanswered.content }
@@ -76,6 +79,9 @@ export function useAIChatConversation(
   else if (unanswered.reply_status === 'pending') {
     leaseUntil = Math.max(parseTime(unanswered.lease_expires_at), busyUntil)
   }
+
+  const generationFailed =
+    !locked && active !== null && failedRequestId === active.requestId
 
   const waiting = !locked && !generating && leaseUntil > now
   const canRetry = !locked && !generating && !waiting && active !== null
@@ -124,6 +130,7 @@ export function useAIChatConversation(
       setTurns(normalized)
       setNow(Date.now())
       setRefreshFailed(false)
+      setCompletedId(null)
 
       const pending = submissionRef.current
       if (
@@ -149,7 +156,7 @@ export function useAIChatConversation(
       if (inFlightRef.current) return
       inFlightRef.current = true
       setGenerating(true)
-      setGenerationFailed(false)
+      setFailedRequestId(null)
       setInputError(null)
 
       const signal = controllerRef.current?.signal
@@ -168,12 +175,13 @@ export function useAIChatConversation(
             until: Date.parse(reply.lease_expires_at),
           })
         } else {
+          setCompletedId(request.requestId.toLowerCase())
           settleSubmission(request.requestId)
         }
       } catch (error) {
         if (signal?.aborted) return
         console.error('Failed to generate AI chat reply', error)
-        setGenerationFailed(true)
+        setFailedRequestId(request.requestId)
       } finally {
         inFlightRef.current = false
         if (!signal?.aborted) setGenerating(false)
@@ -263,9 +271,11 @@ export function useAIChatConversation(
     canRetry,
     generating,
     waiting,
-    generationFailed: generationFailed && !locked,
+    generationFailed,
+    completedId,
+    unsentText: submission?.content ?? draft,
     refreshFailed,
     inputError,
-    hasUnsentText: !locked && (draft !== '' || submission !== null || generating),
+    hasUnsentText: (draft !== '' || submission !== null || generating),
   }
 }

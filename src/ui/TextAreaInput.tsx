@@ -1,3 +1,4 @@
+import { CopyTextButton } from './CopyTextButton'
 import { useId, useRef, type TextareaHTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -38,10 +39,12 @@ export function TextAreaInput({
           {label}
         </label>
 
-        {value.length > 0 && (
+        {value.length > 0 && readOnly && <CopyTextButton text={value} variant='quiet' />}
+
+        {value.length > 0 && !readOnly && (
           <button
             type='button'
-            disabled={disabled || readOnly}
+            disabled={disabled}
             onClick={clearText}
             title={t('common.clearText')}
             aria-label={`${t('common.clearText')}: ${label}`}
@@ -61,8 +64,13 @@ export function TextAreaInput({
         value={value}
         disabled={disabled}
         readOnly={readOnly}
+        tabIndex={readOnly ? -1 : props.tabIndex}
         onChange={(event) => onChange(event.target.value)}
-        className={`mt-1 block w-full resize-y overflow-y-auto rounded-lg border border-brand-300 bg-white px-3 py-2 field-sizing-content ${className}`}
+        className={`mt-1 block w-full resize-y overflow-y-auto rounded-lg border px-3 py-2 field-sizing-content ${
+          readOnly
+            ? 'pointer-events-none border-brand-200 bg-brand-50 text-brand-800'
+            : 'border-brand-300 bg-white'
+        } ${className}`}
       />
     </div>
   )

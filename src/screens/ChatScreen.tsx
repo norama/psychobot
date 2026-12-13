@@ -9,6 +9,7 @@ import { AppLink } from '@/ui/AppLink'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { useNavigationLock } from '@/ui/Layout'
+import { TextAreaInput } from '@/ui/TextAreaInput'
 import { MarkdownContent } from '@/ui/MarkdownContent'
 import type { Role } from '@/util/roleRoute'
 import { getMessageLabel } from '@/util/messageText'
@@ -275,12 +276,17 @@ function ChatView({ data, userId }: { data: ChatPageData; userId: string }) {
                 <div className='mt-2 min-w-0'>
                   <MarkdownContent>{turn.content}</MarkdownContent>
                 </div>
-                {turn.role === 'user' && turn.reply_status === 'pending' && !locked && (
+                {turn.role === 'user' &&
+                  turn.reply_status === 'pending' &&
+                  !locked &&
+                  turn.request_id.toLowerCase() !== conversation.completedId && (
                   <p className='mt-2 text-sm text-brand-700'>
                     {t(conversation.waiting || conversation.generating ? 'aiChat.replyPending' : 'aiChat.replyFailed')}
                   </p>
                 )}
-                {turn.role === 'user' && turn.reply_status === 'failed' && (
+                {turn.role === 'user' &&
+                  turn.reply_status === 'failed' &&
+                  turn.request_id.toLowerCase() !== conversation.completedId && (
                   <p className='mt-2 text-sm text-red-700'>{t('aiChat.replyFailed')}</p>
                 )}
               </li>
@@ -289,7 +295,22 @@ function ChatView({ data, userId }: { data: ChatPageData; userId: string }) {
         )}
 
         {locked ? (
-          <div className='mt-4 text-right'>{backLink}</div>
+          <div className='mt-4 flex flex-col gap-3'>
+            {conversation.unsentText !== '' && (
+              <>
+                <p role='alert' className='text-sm text-red-700'>
+                  {t('aiChat.lockedUnsent')}
+                </p>
+                <TextAreaInput
+                  label={t('aiChat.composerLabel')}
+                  value={conversation.unsentText}
+                  onChange={() => {}}
+                  readOnly
+                />
+              </>
+            )}
+            <div className='text-right'>{backLink}</div>
+          </div>
         ) : (
           <AIChatComposer
             backLink={backLink}
@@ -312,7 +333,7 @@ function ChatView({ data, userId }: { data: ChatPageData; userId: string }) {
 
       {pendingPath !== null && (
         <Dialog title={t('aiChat.discardTitle')} onClose={() => setPendingPath(null)}>
-          <p>{t('aiChat.discardHint')}</p>
+          <p>{t(locked ? 'aiChat.discardLockedHint' : 'aiChat.discardHint')}</p>
 
           <div className='mt-6 flex flex-wrap justify-end gap-2'>
             <Button type='button' variant='secondary' onClick={() => setPendingPath(null)}>
