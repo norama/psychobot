@@ -64,11 +64,10 @@ export function TextAreaInput({
         value={value}
         disabled={disabled}
         readOnly={readOnly}
-        tabIndex={readOnly ? -1 : props.tabIndex}
         onChange={(event) => onChange(event.target.value)}
         className={`mt-1 block w-full resize-y overflow-y-auto rounded-lg border px-3 py-2 field-sizing-content ${
           readOnly
-            ? 'pointer-events-none border-brand-200 bg-brand-50 text-brand-800'
+            ? 'border-brand-200 bg-brand-50 text-brand-800'
             : 'border-brand-300 bg-white'
         } ${className}`}
       />
