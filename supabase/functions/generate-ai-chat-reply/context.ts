@@ -32,7 +32,6 @@ type SourceContext = {
 
 export type ChatContext = {
   node: { id: string; title: string | null; content: string };
-  openingInstructions: string;
   history: TextInputMessage[];
   sources: SourceContext[];
 };
@@ -84,10 +83,10 @@ export async function loadChatContext(
       .maybeSingle()
       .overrideTypes<MessageRow | null, { merge: false }>(),
     db.from("ai_chats")
-      .select("opening_instructions")
+      .select("message_id")
       .eq("message_id", chatMessageId)
       .maybeSingle()
-      .overrideTypes<{ opening_instructions: string } | null, { merge: false }>(),
+      .overrideTypes<{ message_id: string } | null, { merge: false }>(),
     db.from("ai_chat_sources")
       .select("source_message_id")
       .eq("chat_message_id", chatMessageId)
@@ -173,7 +172,6 @@ export async function loadChatContext(
 
   const context: ChatContext = {
     node: { id: message.id, title: message.title, content: message.content },
-    openingInstructions: chat.opening_instructions,
     // The submitted user turn is already saved here; do not append it again.
     history: asHistory(currentTurns),
     sources: sources.map((source) => ({
