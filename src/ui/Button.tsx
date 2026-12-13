@@ -1,7 +1,11 @@
-import type { ButtonHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: 'primary' | 'secondary' | 'quiet'
+  // Both labels are always laid out, so the button keeps the width of the
+  // longer one when it switches to the pending label.
+  pending?: boolean
+  pendingLabel?: ReactNode
 }
 
 const base =
@@ -19,6 +23,28 @@ export function buttonClassName(
   return `${base} ${variants[variant]} ${className}`.trim()
 }
 
-export function Button({ variant = 'primary', className = '', ...props }: ButtonProps) {
-  return <button className={buttonClassName(variant, className)} {...props} />
+export function Button({
+  variant = 'primary',
+  className = '',
+  pending = false,
+  pendingLabel,
+  children,
+  ...props
+}: ButtonProps) {
+  return (
+    <button className={buttonClassName(variant, className)} {...props}>
+      {pendingLabel === undefined ? (
+        children
+      ) : (
+        <span className='inline-grid text-center'>
+          <span className={`col-start-1 row-start-1 ${pending ? 'invisible' : ''}`}>
+            {children}
+          </span>
+          <span className={`col-start-1 row-start-1 ${pending ? '' : 'invisible'}`}>
+            {pendingLabel}
+          </span>
+        </span>
+      )}
+    </button>
+  )
 }

@@ -46,8 +46,12 @@ export function LoggedInScreen({
     themeRole,
   )
   // No valid single workspace to open (loading, missing, or inaccessible):
-  // fall back to the same theme as the rest of the signed-in app.
-  useFixedTheme(themes, workspaceId !== null && !singleWorkspace ? 'signed_in' : null)
+  // fall back to the same theme as the rest of the signed-in app. While
+  // loading, the current theme stays so a neutral one doesn't flash in.
+  useFixedTheme(
+    themes,
+    workspaceId !== null && state.status !== 'loading' && !singleWorkspace ? 'signed_in' : null,
+  )
 
   // Remember the opened workspace so / can return to it. An unavailable one
   // is forgotten, so the next visit to / doesn't loop on it.

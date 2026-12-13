@@ -48,8 +48,12 @@ export function LoggedOutScreen({
             ))}
           </div>
         )}
-        <Button disabled={busy} onClick={onSignIn}>
-          {busy ? t('auth.signingIn') : t('auth.signIn')}
+        <Button
+          disabled={busy}
+          pending={busy}
+          pendingLabel={t('auth.signingIn')}
+          onClick={onSignIn}>
+          {t('auth.signIn')}
         </Button>
       </div>
     </>

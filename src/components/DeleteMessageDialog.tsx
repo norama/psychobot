@@ -67,8 +67,13 @@ export function DeleteMessageDialog({
           {t('messages.cancel')}
         </Button>
 
-        <Button type='button' disabled={deleting} onClick={() => void handleDelete()}>
-          {t(deleting ? 'messages.deleting' : 'messages.delete')}
+        <Button
+          type='button'
+          disabled={deleting}
+          pending={deleting}
+          pendingLabel={t('messages.deleting')}
+          onClick={() => void handleDelete()}>
+          {t('messages.delete')}
         </Button>
       </div>
     </Dialog>

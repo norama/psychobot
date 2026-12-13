@@ -125,8 +125,12 @@ export function PreparationEntryComposer({
             </Button>
           )}
 
-          <Button type='submit' disabled={busy || !value.content.trim()}>
-            {t(saving ? 'messages.saving' : 'messages.save')}
+          <Button
+            type='submit'
+            disabled={busy || !value.content.trim()}
+            pending={saving}
+            pendingLabel={t('messages.saving')}>
+            {t('messages.save')}
           </Button>
         </div>
         {afterActions}

@@ -102,8 +102,12 @@ export function InviteButton() {
                 {failed && <p role='alert'>{t('connections.invitationFailed')}</p>}
 
                 <div className='flex justify-end'>
-                  <Button type='submit' disabled={saving}>
-                    {t(saving ? 'connections.creatingInvitation' : 'connections.createInvitation')}
+                  <Button
+                    type='submit'
+                    disabled={saving}
+                    pending={saving}
+                    pendingLabel={t('connections.creatingInvitation')}>
+                    {t('connections.createInvitation')}
                   </Button>
                 </div>
               </fieldset>

@@ -59,8 +59,13 @@ export function SendMessageDialog({ message, isSummary, onSend, onClose }: SendM
           {t('messages.cancel')}
         </Button>
 
-        <Button type='button' disabled={sending} onClick={() => void handleSend()}>
-          {t(sending ? 'messages.sending' : 'messages.send')}
+        <Button
+          type='button'
+          disabled={sending}
+          pending={sending}
+          pendingLabel={t('messages.sending')}
+          onClick={() => void handleSend()}>
+          {t('messages.send')}
         </Button>
       </div>
     </Dialog>

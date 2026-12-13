@@ -104,8 +104,12 @@ export function NewTopicDialog({ workspaceId, onClose, onCreated }: NewTopicDial
           {failed && <p role='alert'>{t('topics.createFailed')}</p>}
 
           <div className='flex justify-end'>
-            <Button type='submit' disabled={saving}>
-              {t(saving ? 'topics.creating' : 'topics.create')}
+            <Button
+              type='submit'
+              disabled={saving}
+              pending={saving}
+              pendingLabel={t('topics.creating')}>
+              {t('topics.create')}
             </Button>
           </div>
         </fieldset>

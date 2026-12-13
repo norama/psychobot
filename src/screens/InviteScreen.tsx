@@ -99,8 +99,13 @@ export function InviteScreen({ token, userEmail }: InviteScreenProps) {
                 ),
               })}
             </p>
-            <Button className='mt-6' disabled={accepting} onClick={handleAccept}>
-              {accepting ? t('invitation.accepting') : t('invitation.accept')}
+            <Button
+              className='mt-6'
+              disabled={accepting}
+              pending={accepting}
+              pendingLabel={t('invitation.accepting')}
+              onClick={handleAccept}>
+              {t('invitation.accept')}
             </Button>
             {acceptError && <p role='alert'>{acceptError}</p>}
           </>

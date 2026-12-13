@@ -3,14 +3,19 @@ import { getTopicMessages, getAccessibleMessage, type TopicMessage } from '@/db/
 import { getWorkspaceParticipants } from '@/db/workspaces'
 import type { Topic } from '@/db/topics'
 import { useFixedTheme, useWorkspaceTheme, type useThemeCatalog } from '@/db/theme'
+import { AIChatComposer } from '@/components/AIChatComposer'
 import { AppLink } from '@/ui/AppLink'
+import { Button } from '@/ui/Button'
+import { Dialog } from '@/ui/Dialog'
+import { useNavigationLock } from '@/ui/Layout'
 import { MarkdownContent } from '@/ui/MarkdownContent'
 import type { Role } from '@/util/roleRoute'
 import { getMessageLabel } from '@/util/messageText'
+import { useAIChatConversation } from '@/util/useAIChatConversation'
 import { isUuid } from '@/util/uuid'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 
 type ChatPageData = {
   message: TopicMessage
@@ -21,6 +26,8 @@ type ChatPageData = {
   turns: AIChatTurn[]
   origins: { source: AIChatSource; message: TopicMessage }[]
 }
+
+type ThemeTarget = { workspaceId: string; role: Role }
 
 type ChatState =
   | { status: 'loading' }
@@ -34,6 +41,7 @@ async function loadChatPage(
   messageId: string,
   userId: string,
   signal: AbortSignal,
+  onWorkspace: (target: ThemeTarget) => void,
 ): Promise<ChatPageData | null> {
   const accessible = await getAccessibleMessage(messageId, signal)
   if (!accessible) return null
@@ -43,6 +51,12 @@ async function loadChatPage(
 
   const workspace = await getWorkspaceParticipants(accessible.topic.workspace_id, signal)
   if (!workspace) return null
+
+  // Lets the workspace theme apply while the rest of the page still loads.
+  onWorkspace({
+    workspaceId: workspace.id,
+    role: workspace.therapist_id === userId ? 'therapist' : 'client',
+  })
 
   const [turns, sources, topicMessages] = await Promise.all([
     getAIChatTurns(messageId, signal),
@@ -78,23 +92,25 @@ export function ChatScreen({
   const { t } = useTranslation()
   const { messageId } = useParams<{ messageId: string }>()
   const [state, setState] = useState<ChatState>({ status: 'loading' })
-  const readyData = state.status === 'ready' ? state.data : null
+  const [themeTarget, setThemeTarget] = useState<ThemeTarget | null>(null)
 
-  // Uses the viewer's saved theme for the chat's workspace; skipped until loaded.
+  // Uses the viewer's saved theme for the chat's workspace as soon as it is known.
   useWorkspaceTheme(
     themes,
     userId,
-    readyData?.workspaceId ?? '',
-    readyData?.role ?? 'client',
+    themeTarget?.workspaceId ?? '',
+    themeTarget?.role ?? 'client',
   )
-  // Signed-in fallback until the chat's workspace theme takes over.
-  useFixedTheme(themes, readyData ? null : 'signed_in')
+  // Signed-in fallback only when no workspace theme can apply; while loading,
+  // the current theme stays to avoid flashing a neutral one.
+  useFixedTheme(themes, state.status === 'loading' || themeTarget ? null : 'signed_in')
 
   useEffect(() => {
     const controller = new AbortController()
 
     async function load() {
       setState({ status: 'loading' })
+      setThemeTarget(null)
 
       if (!messageId || !isUuid(messageId)) {
         setState({ status: 'unavailable' })
@@ -102,7 +118,9 @@ export function ChatScreen({
       }
 
       try {
-        const data = await loadChatPage(messageId, userId, controller.signal)
+        const data = await loadChatPage(messageId, userId, controller.signal, (target) => {
+          if (!controller.signal.aborted) setThemeTarget(target)
+        })
         if (controller.signal.aborted) return
 
         setState(data ? { status: 'ready', data } : { status: 'unavailable' })
@@ -132,17 +150,74 @@ export function ChatScreen({
     )
   }
 
-  const { message, topic, workspaceId, role, chat, turns, origins } = state.data
-  const locked = message.status !== 'draft'
+  // Keyed so that conversation state and async results never cross accounts or chats.
+  return <ChatView key={`${userId}:${state.data.message.id}`} data={state.data} />
+}
+
+function ChatView({ data }: { data: ChatPageData }) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { topic, workspaceId, role, chat, origins } = data
+  const conversation = useAIChatConversation(data.message.id, {
+    message: data.message,
+    turns: data.turns,
+  })
+  const { message, turns, locked, hasUnsentText } = conversation
+  const navigationBlocked = conversation.generating
+  useNavigationLock(navigationBlocked)
+  const [pendingPath, setPendingPath] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!hasUnsentText) return
+
+    function handleBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, [hasUnsentText])
+
+  // Plain clicks on this page's links ask before discarding unsent text.
+  function guardNavigation(event: MouseEvent<HTMLAnchorElement>, path: string) {
+    if (
+      !hasUnsentText ||
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return
+    }
+
+    event.preventDefault()
+    setPendingPath(path)
+  }
+
+  const originPath = (id: string) =>
+    `/${role}?workspace=${workspaceId}&topic=${topic.id}&message=${id}`
   const topicPath = `/${role}?workspace=${workspaceId}&topic=${topic.id}&message=${message.id}`
 
-  return (
-    <section className='p-4 pt-0'>
-      <AppLink to={topicPath} className='inline-block break-words'>
-        {t('aiChat.backToTopic', { topic: topic.title })}
-      </AppLink>
+  const backLink = (
+    <AppLink
+      to={topicPath}
+      onClick={(event) => {
+        if (navigationBlocked) event.preventDefault()
+        else guardNavigation(event, topicPath)
+      }}
+      aria-disabled={navigationBlocked || undefined}
+      tabIndex={navigationBlocked ? -1 : undefined}
+      className={`break-words ${navigationBlocked ? 'pointer-events-none opacity-65' : ''}`}>
+      {t('aiChat.backToTopic', { topic: topic.title })}
+    </AppLink>
+  )
 
-      <article className='mt-6 rounded-2xl border border-brand-200 bg-white p-5'>
+  return (
+    <section className='p-4 sm:p-6'>
+      <article className='rounded-2xl border border-brand-200 bg-white p-5'>
         <h1 className='break-words text-lg font-semibold'>
           {getMessageLabel(message, t('messages.untitled'))}
         </h1>
@@ -170,7 +245,8 @@ export function ChatScreen({
             {origins.map(({ source, message: origin }) => (
               <li key={source.source_message_id}>
                 <AppLink
-                  to={`/${role}?workspace=${workspaceId}&topic=${topic.id}&message=${origin.id}`}
+                  to={originPath(origin.id)}
+                  onClick={(event) => guardNavigation(event, originPath(origin.id))}
                   className='break-words'>
                   {getMessageLabel(origin, t('messages.untitled'))}
                 </AppLink>
@@ -190,7 +266,9 @@ export function ChatScreen({
             {turns.map((turn) => (
               <li
                 key={turn.id}
-                className='rounded-2xl border border-brand-200 bg-white p-4'>
+                className={`rounded-2xl border border-brand-200 p-4 ${
+                  turn.role === 'user' ? 'ml-6 bg-brand-100 sm:ml-16' : 'mr-6 bg-white sm:mr-16'
+                }`}>
                 <p className='text-sm font-medium text-brand-700'>
                   {t(turn.role === 'user' ? 'aiChat.roles.user' : 'aiChat.roles.assistant')}
                 </p>
@@ -198,7 +276,9 @@ export function ChatScreen({
                   <MarkdownContent>{turn.content}</MarkdownContent>
                 </div>
                 {turn.role === 'user' && turn.reply_status === 'pending' && !locked && (
-                  <p className='mt-2 text-sm text-brand-700'>{t('aiChat.replyPending')}</p>
+                  <p className='mt-2 text-sm text-brand-700'>
+                    {t(conversation.waiting || conversation.generating ? 'aiChat.replyPending' : 'aiChat.replyFailed')}
+                  </p>
                 )}
                 {turn.role === 'user' && turn.reply_status === 'failed' && (
                   <p className='mt-2 text-sm text-red-700'>{t('aiChat.replyFailed')}</p>
@@ -207,7 +287,49 @@ export function ChatScreen({
             ))}
           </ol>
         )}
+
+        {locked ? (
+          <div className='mt-4 text-right'>{backLink}</div>
+        ) : (
+          <AIChatComposer
+            backLink={backLink}
+            value={conversation.draft}
+            onChange={conversation.changeDraft}
+            onSend={conversation.send}
+            onRetry={conversation.retry}
+            onRefresh={conversation.refresh}
+            readOnly={conversation.draftReadOnly}
+            canSend={conversation.canSend}
+            canRetry={conversation.canRetry}
+            generating={conversation.generating}
+            waiting={conversation.waiting}
+            generationFailed={conversation.generationFailed}
+            refreshFailed={conversation.refreshFailed}
+            inputError={conversation.inputError}
+          />
+        )}
       </section>
+
+      {pendingPath !== null && (
+        <Dialog title={t('aiChat.discardTitle')} onClose={() => setPendingPath(null)}>
+          <p>{t('aiChat.discardHint')}</p>
+
+          <div className='mt-6 flex flex-wrap justify-end gap-2'>
+            <Button type='button' variant='secondary' onClick={() => setPendingPath(null)}>
+              {t('messages.keepEditing')}
+            </Button>
+            <Button
+              type='button'
+              onClick={() => {
+                const path = pendingPath
+                setPendingPath(null)
+                void navigate(path)
+              }}>
+              {t('messages.discardChanges')}
+            </Button>
+          </div>
+        </Dialog>
+      )}
     </section>
   )
 }

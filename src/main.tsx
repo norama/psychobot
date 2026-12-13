@@ -113,7 +113,7 @@ function AuthenticatedApp({
   return (
     <Layout
       roleLabel={session && !isStandaloneRoute ? t(`connections.roles.${role}`) : undefined}
-      narrow={!session || workspaceId === null}
+      narrow={!session || (workspaceId === null && !isChatRoute)}
       actions={
         session && (
           <UserMenu

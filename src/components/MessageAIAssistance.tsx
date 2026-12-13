@@ -71,8 +71,10 @@ export function MessageAIAssistance({ sources, assistant }: MessageAIAssistanceP
           type='button'
           variant='secondary'
           disabled={busy || !hasMaterial}
+          pending={generating}
+          pendingLabel={t('messageAI.generating')}
           onClick={() => void handleGenerate()}>
-          {t(generating ? 'messageAI.generating' : 'messageAI.generate')}
+          {t('messageAI.generate')}
         </Button>
       </div>
     </section>
