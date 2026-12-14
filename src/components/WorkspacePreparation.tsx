@@ -34,7 +34,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router'
 import { MessageTreeView, type TopicChatActions } from './MessageTreeView'
 import { SharedMessageList } from './SharedMessageList'
-import { WorkspaceMessageComposer } from './WorkspaceMessageComposer'
+import { WorkspaceMessageComposer, type ComposerAIState } from './WorkspaceMessageComposer'
 
 type WorkspacePreparationProps = {
   topicId: string
@@ -124,7 +124,8 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
   const [chatError, setChatError] = useState<string | null>(null)
   const [chatPending, setChatPending] = useState(false)
   const chatRequestRef = useRef<object | null>(null)
-  const [aiWork, setAIWork] = useState(false)
+  const [aiState, setAIState] = useState<ComposerAIState>('idle')
+  const actionsBusy = composerState.saving || chatPending || aiState === 'busy'
   const [composerKey, setComposerKey] = useState(0)
   const [pendingReply, setPendingReply] = useState<TopicMessageInput | null>(null)
   const [replyFocusRequest, setReplyFocusRequest] = useState(0)
@@ -447,7 +448,7 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
       tree === null ||
       message?.created_by !== userId ||
       message.status === 'shared' ||
-      composerState.saving ||
+      actionsBusy ||
       pendingSummaryIdRef.current !== null
     ) {
       throw new Error('Message is not ready to send')
@@ -492,7 +493,7 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
   }
 
   function handleToggleSummarySource(id: string) {
-    if (composerState.saving || !summaryCandidates.some((message) => message.id === id)) {
+    if (actionsBusy || !summaryCandidates.some((message) => message.id === id)) {
       return
     }
 
@@ -502,26 +503,26 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
   }
 
   function handleSelectAllSources() {
-    if (composerState.saving) return
+    if (actionsBusy) return
 
     setSummarySourceIds(summaryCandidates.map((message) => message.id))
   }
 
   function handleClearSources() {
-    if (composerState.saving) return
+    if (actionsBusy) return
 
     setSummarySourceIds([])
   }
 
   function replaceDraftContent(content: string) {
-    if (composerState.saving) return
+    if (actionsBusy) return
 
     setDraft((current) => ({ ...current, content }))
     setPendingDraftContent(null)
   }
 
   function requestDraftReplacement(content: string) {
-    if (composerState.saving || content === draft.content) return
+    if (actionsBusy || content === draft.content) return
 
     if (draft.content.length > 0) {
       setPendingDraftContent(content)
@@ -531,7 +532,7 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
   }
 
   function handleFillFromSources() {
-    if (composerState.saving || summarySourceIds.length === 0) return
+    if (actionsBusy || summarySourceIds.length === 0) return
 
     const selectedMessages = summaryCandidates.filter((message) =>
       summarySourceIds.includes(message.id),
@@ -563,14 +564,13 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
 
   const replyDisabled =
     summarySourceIds.length > 0 ||
-    composerState.saving ||
+    actionsBusy ||
     pendingSummaryIdRef.current !== null ||
-    chatPending ||
     pendingReply !== null ||
     pendingDraftContent !== null
 
   function applyReply(reply: TopicMessageInput) {
-    if (composerState.saving) return
+    if (actionsBusy) return
 
     setPendingReply(null)
     setPendingDraftContent(null)
@@ -588,14 +588,14 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
 
     const reply = formatReplyDraft(message, t('messages.replyUntitledTitle'))
 
-    if (composerState.dirty || aiWork) {
+    if (composerState.dirty || aiState === 'instructions') {
       setPendingReply(reply)
     } else {
       applyReply(reply)
     }
   }
 
-  const chatBlocked = composerState.dirty || composerState.saving || chatPending
+  const chatBlocked = composerState.dirty || actionsBusy
   const attachedChatIds = state.status === 'ready' ? state.attachedChatIds : NO_CHAT_IDS
   const chatSourceHrefs = useMemo(() => {
     if (state.status !== 'ready') return NO_CHAT_SOURCE_HREFS
@@ -742,7 +742,8 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
             editNotice={editNotice}
             onDelete={handleDelete}
             onSend={handleSend}
-            sendDisabled={composerState.saving || pendingSummaryIdRef.current !== null}
+            actionsDisabled={actionsBusy}
+            sendDisabled={actionsBusy || pendingSummaryIdRef.current !== null}
             chatActions={chatActions}
             onReply={handleReply}
             replyDisabled={replyDisabled}
@@ -754,7 +755,7 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
             }}
             sourceSelection={{
               ids: summarySourceIds,
-              disabled: composerState.saving,
+              disabled: actionsBusy,
               onToggle: handleToggleSummarySource,
               onSelectAll: handleSelectAllSources,
               onClear: handleClearSources,
@@ -776,7 +777,7 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
             {summaryCandidates.length > 0 && (
               <SelectAllCheckbox
                 checked={summarySourceIds.length > 0}
-                disabled={composerState.saving}
+                disabled={actionsBusy}
                 indeterminate={
                   summarySourceIds.length > 0 && summarySourceIds.length < summaryCandidates.length
                 }
@@ -793,14 +794,14 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
           <div ref={composerRef}>
             <WorkspaceMessageComposer
               key={composerKey}
-              onAIWorkChange={setAIWork}
+              onAIStateChange={setAIState}
               topicId={topicId}
               sources={selectedSummarySources}
               value={draft}
               onChange={setDraft}
               onSave={handleSave}
               onStateChange={setComposerState}
-              disabled={composerState.saving}
+              disabled={composerState.saving || chatPending}
               titleLabel={summarySourceIds.length > 0 ? t('messages.summaryTitleLabel') : undefined}
               contentLabel={
                 summarySourceIds.length > 0 ? t('messages.summaryContentLabel') : undefined
@@ -810,7 +811,7 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
                   <Button
                     type='button'
                     variant='secondary'
-                    disabled={composerState.saving}
+                    disabled={actionsBusy}
                     onClick={handleFillFromSources}>
                     {t('messages.fillFromSources')}
                   </Button>
@@ -834,7 +835,7 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
 
             <Button
               type='button'
-              disabled={composerState.saving}
+              disabled={actionsBusy}
               onClick={() => applyReply(pendingReply)}>
               {t('messages.replaceText')}
             </Button>
@@ -855,7 +856,7 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
 
             <Button
               type='button'
-              disabled={composerState.saving}
+              disabled={actionsBusy}
               onClick={() => {
                 if (pendingDraftContent !== null) {
                   replaceDraftContent(pendingDraftContent)

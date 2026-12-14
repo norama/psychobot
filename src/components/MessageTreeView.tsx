@@ -33,6 +33,7 @@ type MessageTreeViewProps = {
   onWriteMessage: () => void
   onReply?: (messageId: string) => void
   replyDisabled?: boolean
+  actionsDisabled?: boolean
   sendDisabled?: boolean
   chatActions?: TopicChatActions
   sourceSelection?: {
@@ -150,7 +151,7 @@ function MessageView(props: MessageViewProps) {
             onSelect(messageId)
           }}
           editing={editingMessageId === messageId}
-          editDisabled={editingMessageId !== null}
+          editDisabled={props.actionsDisabled || editingMessageId !== null}
           isSource={isSource}
           onEdit={() => onEdit(messageId)}
           onDelete={() => onDelete(messageId)}
@@ -237,6 +238,7 @@ export function MessageTreeView({
   onWriteMessage,
   onReply,
   replyDisabled = false,
+  actionsDisabled = false,
   sendDisabled = false,
   sourceSelection,
   chatActions,
@@ -406,6 +408,7 @@ export function MessageTreeView({
             onWriteMessage={onWriteMessage}
             onReply={onReply}
             replyDisabled={replyDisabled}
+            actionsDisabled={actionsDisabled}
             sendDisabled={sendDisabled}
             chatActions={chatActions}
             sourceSelection={sourceSelection}

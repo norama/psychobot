@@ -1,7 +1,7 @@
 import type { TopicMessage } from '@/db/topicMessages'
 import { CheckboxPill } from '@/ui/CheckboxPill'
 import { useMessageAIAssistant } from '@/util/useMessageAIAssistant'
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MessageAIAssistance } from './MessageAIAssistance'
 import { MessageProposalDialog } from './MessageProposalDialog'
@@ -10,12 +10,13 @@ import {
   type PreparationEntryComposerProps,
 } from './PreparationEntryComposer'
 
+export type ComposerAIState = 'idle' | 'instructions' | 'busy'
+
 type WorkspaceMessageComposerProps = Omit<PreparationEntryComposerProps, 'afterActions'> & {
   topicId: string
   chatMessageId?: string
   sources: Pick<TopicMessage, 'id' | 'title' | 'content'>[]
-  // True while AI instructions, a pending generation or a proposal exist.
-  onAIWorkChange?: (active: boolean) => void
+  onAIStateChange?: (state: ComposerAIState) => void
 }
 
 export function WorkspaceMessageComposer({
@@ -26,7 +27,7 @@ export function WorkspaceMessageComposer({
   onChange,
   actions,
   disabled = false,
-  onAIWorkChange,
+  onAIStateChange,
   ...composerProps
 }: WorkspaceMessageComposerProps) {
   const { t } = useTranslation()
@@ -39,14 +40,17 @@ export function WorkspaceMessageComposer({
     chatMessageId,
   })
 
-  const aiWork =
-    assistant.instructions.trim().length > 0 || assistant.generating || assistant.proposal !== null
+  // External disabled state belongs to the parent, not the AI operation.
+  const aiState: ComposerAIState =
+    assistant.generating || assistant.proposal !== null
+      ? 'busy'
+      : assistant.instructions.trim() ? 'instructions' : 'idle'
 
-  useEffect(() => {
-    onAIWorkChange?.(aiWork)
-  }, [aiWork, onAIWorkChange])
-
-  useEffect(() => () => onAIWorkChange?.(false), [onAIWorkChange])
+  useLayoutEffect(() => {
+    if (!onAIStateChange || aiState === 'idle') return
+    onAIStateChange(aiState)
+    return () => onAIStateChange('idle')
+  }, [aiState, onAIStateChange])
 
   return (
     <>
