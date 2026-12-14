@@ -154,16 +154,13 @@ export function MessageDetailCard({
             <MessageTimestamp message={message} showReadReceipt={isOwn} />
 
             {expanded && canEdit ? (
-              <Button
-                type='button'
-                variant='secondary'
-                className='inline-flex h-10 w-10 shrink-0 items-center justify-center p-2'
-                title={t('messages.edit')}
-                aria-label={t('messages.edit')}
+              <ActionIconButton
+                label={t('messages.edit')}
+                compact
                 disabled={editDisabled}
                 onClick={onEdit}>
                 <EditIcon />
-              </Button>
+              </ActionIconButton>
             ) : message.status !== 'draft' ? (
               <MessageLockIcon />
             ) : null}
@@ -386,28 +383,30 @@ function MessageEditor({
   )
 }
 
-type ChatActionIconButtonProps = {
+type ActionIconButtonProps = {
   label: string
-  visible: boolean
+  visible?: boolean
+  compact?: boolean
   disabled: boolean
   onClick: () => void
   children: ReactNode
 }
 
-function ChatActionIconButton({
+function ActionIconButton({
   label,
-  visible,
+  visible = true,
+  compact = false,
   disabled,
   onClick,
   children,
-}: ChatActionIconButtonProps) {
+}: ActionIconButtonProps) {
   return (
     <Button
       type='button'
       variant='secondary'
-      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center p-2 enabled:hover:bg-brand-200 [&>svg]:h-6 [&>svg]:w-6 ${
-        visible ? 'visible' : 'invisible'
-      }`}
+      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center enabled:hover:bg-brand-200 ${
+        compact ? 'p-2.5 [&>svg]:h-5 [&>svg]:w-5' : 'p-2 [&>svg]:h-6 [&>svg]:w-6'
+      } ${visible ? 'visible' : 'invisible'}`}
       title={label}
       aria-label={label}
       disabled={disabled}
@@ -451,41 +450,41 @@ export function MessageCard({
       {isOwn &&
         message.status === 'draft' &&
         (chatActions.attached ? (
-          <ChatActionIconButton
+          <ActionIconButton
             label={t('messages.continueAIChat')}
             visible={selected}
             disabled={chatActions.disabled}
             onClick={chatActions.onContinue}>
             <ChatContinueIcon />
-          </ChatActionIconButton>
+          </ActionIconButton>
         ) : (
-          <ChatActionIconButton
+          <ActionIconButton
             label={t('messages.startAIChat')}
             visible={selected}
             disabled={chatActions.disabled}
             onClick={chatActions.onStart}>
             <ChatStartIcon />
-          </ChatActionIconButton>
+          </ActionIconButton>
         ))}
 
       {isOwn && message.status !== 'draft' && chatActions.attached && (
-        <ChatActionIconButton
+        <ActionIconButton
           label={t('messages.viewAIConversation')}
           visible={selected}
           disabled={chatActions.disabled}
           onClick={chatActions.onView}>
           <ChatViewIcon />
-        </ChatActionIconButton>
+        </ActionIconButton>
       )}
 
       {message.status !== 'draft' && (
-        <ChatActionIconButton
+        <ActionIconButton
           label={t('messages.newAIChatFromMessage')}
           visible={selected}
           disabled={chatActions.disabled}
           onClick={chatActions.onNewFromSource}>
           <ChatNewFromSourceIcon />
-        </ChatActionIconButton>
+        </ActionIconButton>
       )}
     </>
   ) : null
@@ -544,40 +543,31 @@ export function MessageCard({
                     {selected && chatButtons}
 
                     {selected && isOwn && message.status !== 'shared' && (
-                      <Button
-                        type='button'
-                        variant='secondary'
-                        className='inline-flex h-10 w-10 shrink-0 items-center justify-center p-2'
-                        title={t('messages.send')}
-                        aria-label={t('messages.send')}
+                      <ActionIconButton
+                        label={t('messages.send')}
+                        compact
                         disabled={!onSend || sendDisabled || editDisabled}
                         onClick={() => setConfirmingSend(true)}>
                         <SendIcon />
-                      </Button>
+                      </ActionIconButton>
                     )}
                     {selected && isOwn && message.status === 'draft' ? (
                       <div className='flex shrink-0 gap-2'>
-                        <Button
-                          type='button'
-                          variant='secondary'
-                          className='inline-flex h-10 w-10 items-center justify-center p-2'
-                          title={t('messages.edit')}
-                          aria-label={t('messages.edit')}
+                        <ActionIconButton
+                          label={t('messages.edit')}
+                          compact
                           disabled={editDisabled}
                           onClick={onEdit}>
                           <EditIcon />
-                        </Button>
+                        </ActionIconButton>
 
-                        <Button
-                          type='button'
-                          variant='secondary'
-                          className='inline-flex h-10 w-10 items-center justify-center p-2'
-                          title={t('messages.delete')}
-                          aria-label={t('messages.delete')}
+                        <ActionIconButton
+                          label={t('messages.delete')}
+                          compact
                           disabled={editDisabled}
                           onClick={() => setConfirmingDelete(true)}>
                           <DeleteIcon />
-                        </Button>
+                        </ActionIconButton>
                       </div>
                     ) : message.status !== 'draft' ? (
                       <MessageLockIcon />
