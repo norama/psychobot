@@ -47,6 +47,8 @@ export function Layout({
   narrow?: boolean
 }) {
   const { t } = useTranslation()
+  const appName = t('app.name')
+  const suffix = appName.endsWith('Bot') ? 'Bot' : ''
   const [menus, setMenus] = useState<HTMLDivElement | null>(null)
   const [details, setDetails] = useState<HTMLDivElement | null>(null)
   const [navigationLocked, setNavigationLocked] = useState(false)
@@ -56,9 +58,9 @@ export function Layout({
       <div className='min-h-screen bg-brand-50 text-brand-950'>
         <div className={`mx-auto w-[calc(100%-2rem)] py-8 ${narrow ? 'max-w-[42rem]' : ''}`}>
           <header className='sticky top-0 z-20 mb-4 bg-brand-50 py-4'>
-            <div className='flex items-center justify-between gap-4'>
+            <div className='flex items-center justify-between gap-4 max-sm:flex-wrap'>
               <Link
-                className={`font-bold text-brand-900 no-underline ${
+                className={`inline-flex flex-wrap items-center gap-x-2 font-bold text-brand-900 no-underline ${
                   navigationLocked ? 'pointer-events-none opacity-65' : ''
                 }`}
                 to='/'
@@ -67,8 +69,13 @@ export function Layout({
                 onClick={(event) => {
                   if (navigationLocked) event.preventDefault()
                 }}>
-                {t('app.name')}
-                {roleLabel && ` - ${roleLabel}`}
+                <span className='inline-flex items-center gap-1 text-lg'>
+                  <img src='/psychobot.svg' alt='' width={32} height={32} />
+                  <span className='text-[#11645D]'>
+                    {appName.slice(0, appName.length - suffix.length)}<span className='text-[#96452C]'>{suffix}</span>
+                  </span>
+                </span>
+                {roleLabel && <span>{roleLabel}</span>}
               </Link>
               <div className='ml-auto flex items-center gap-2'>
                 <div ref={setMenus} className='flex items-center gap-2' />
