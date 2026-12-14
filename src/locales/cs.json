@@ -2,6 +2,28 @@
   "app": {
     "name": "PsychoBot"
   },
+  "about": {
+    "heading": "Co se děje mezi dvěma sezeními?",
+    "intro": "Cestou domů mě napadne, co jsem vlastně chtěla říct. Jak tu myšlenku zachytit a dál s ní pracovat?",
+    "video": "PsychoBot mezi sezeními – ukázka s Petrou a její terapeutkou Annou",
+    "watch": "Přehrát na YouTube",
+    "duration": "Fiktivní ukázka · 4 min 29 s · české titulky bez zvuku",
+    "spaces": "Jeden společný prostor. Dva soukromé prostory.",
+    "privacy": "Klient a terapeut se mohou vracet ke společným tématům. Každý má své poznámky a rozhovory s AI. Druhá strana vidí jen zprávy, které se jí autor rozhodne poslat.",
+    "roles": "Tři různé role AI",
+    "explore": "Prozkoumat",
+    "exploreText": "Petra si v rozhovoru s AI ujasňuje, proč je pro ni těžké říct ne.",
+    "summarize": "Shrnout",
+    "summarizeText": "Ze soukromého rozhovoru si připraví shrnutí a sama vybere, co pošle Anně.",
+    "formulate": "Formulovat",
+    "formulateText": "Anna si promyslí odpověď, porovná dvě formulace od AI a přidá vlastní slova.",
+    "motto": "AI pomáhá přemýšlet a hledat slova. Člověk rozhoduje, co je důležité a co chce sdílet.",
+    "invite": "Přidáte se k malé online diskusní skupině?",
+    "future": "Ráda bych s vámi probrala, zda a jak by AI mohla v budoucnu navazovat na plán terapie, shrnutí sezení nebo domluvená cvičení. Kdo by rozhodoval o přístupu k informacím? Jak chránit soukromí a kde leží hranice odpovědnosti?",
+    "author": "Nóra Máté · autorka projektu",
+    "notice": "PsychoBot je funkční prototyp. Do ukázky nevkládejte skutečné údaje klientů.",
+    "leaflet": "Otevřít leták (PDF)"
+  },
   "common": {
     "close": "Zavřít",
     "selectAll": "Vybrat vše",

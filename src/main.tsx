@@ -6,6 +6,7 @@ import { useAuth } from './db/auth'
 import { db, supabase } from './db/supabase'
 import { useFixedTheme, useThemeCatalog } from './db/theme'
 import './i18n'
+import { AboutScreen } from './screens/AboutScreen'
 import { ChatScreen } from './screens/ChatScreen'
 import { InviteScreen } from './screens/InviteScreen'
 import { LoggedInScreen } from './screens/LoggedInScreen'
@@ -212,6 +213,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <Routes>
+        <Route path='/about' element={<AboutScreen />} />
         <Route path='/' element={<RememberedDestination restoreWorkspace />} />
         <Route path='/client' caseSensitive element={<App role='client' />} />
         <Route path='/therapist' caseSensitive element={<App role='therapist' />} />
