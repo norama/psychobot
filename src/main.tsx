@@ -41,6 +41,7 @@ function AuthenticatedApp({
   )
   // Standalone routes derive their workspace and role from data, not the URL.
   const isStandaloneRoute = isMessageRoute || isChatRoute
+  const wideHeader = isStandaloneRoute || workspaceId !== null
   const [callbackExpected] = useState(() => hasOAuthCallback(location))
   const { session, initialized, busy, error, signIn, signOut } = useAuth(callbackExpected)
   const callbackHandled = useRef(false)
@@ -105,13 +106,14 @@ function AuthenticatedApp({
 
   if (!initialized || session === undefined)
     return (
-      <Layout>
+      <Layout wideHeader={wideHeader}>
         <p role='status'>{t('auth.checking')}</p>
       </Layout>
     )
 
   return (
     <Layout
+      wideHeader={wideHeader}
       roleLabel={session && !isStandaloneRoute ? t(`connections.roles.${role}`) : undefined}
       narrow={!session || (workspaceId === null && !isChatRoute)}
       actions={

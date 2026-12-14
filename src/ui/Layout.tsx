@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import logoUrl from './psychobot.svg'
 
 type HeaderSlots = { menus: HTMLElement | null; details: HTMLElement | null }
 
@@ -38,6 +39,7 @@ export function Layout({
   actions,
   roleLabel,
   narrow = true,
+  wideHeader = !narrow,
 }: {
   children: ReactNode
   actions?: ReactNode
@@ -45,6 +47,7 @@ export function Layout({
   // Workspace screens (with their chat) need the full available width;
   // every other screen stays narrow and readable.
   narrow?: boolean
+  wideHeader?: boolean
 }) {
   const { t } = useTranslation()
   const appName = t('app.name')
@@ -56,9 +59,9 @@ export function Layout({
     <NavigationLockContext.Provider value={setNavigationLocked}>
     <HeaderSlotContext.Provider value={{ menus, details }}>
       <div className='min-h-screen bg-brand-50 text-brand-950'>
-        <div className={`mx-auto w-[calc(100%-2rem)] py-8 ${narrow ? 'max-w-[42rem]' : ''}`}>
+        <div className={`mx-auto w-[calc(100%-2rem)] pb-8 ${wideHeader ? '' : 'max-w-[42rem]'}`}>
           <header className='sticky top-0 z-20 mb-4 bg-brand-50 py-4'>
-            <div className='flex items-center justify-between gap-4 max-sm:flex-wrap'>
+            <div className='flex min-h-10 items-center justify-between gap-4 max-sm:flex-wrap'>
               <Link
                 className={`inline-flex flex-wrap items-center gap-x-2 font-bold text-brand-900 no-underline ${
                   navigationLocked ? 'pointer-events-none opacity-65' : ''
@@ -70,7 +73,7 @@ export function Layout({
                   if (navigationLocked) event.preventDefault()
                 }}>
                 <span className='inline-flex items-center gap-1 text-lg'>
-                  <img src='/psychobot.svg' alt='' width={32} height={32} />
+                  <img src={logoUrl} alt='' width={32} height={32} />
                   <span className='text-[#11645D]'>
                     {appName.slice(0, appName.length - suffix.length)}<span className='text-[#96452C]'>{suffix}</span>
                   </span>
@@ -86,7 +89,7 @@ export function Layout({
           </header>
           <main
             className={`overflow-hidden rounded-2xl border border-brand-200 bg-white ${
-              narrow ? 'p-6 sm:p-10' : ''
+              narrow ? 'mx-auto max-w-[42rem] p-6 sm:p-10' : ''
             }`}>
             {children}
           </main>
