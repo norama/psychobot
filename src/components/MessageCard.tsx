@@ -14,6 +14,7 @@ import { EditIcon } from '@/ui/icons/EditIcon'
 import { TextAreaInput } from '@/ui/TextAreaInput'
 import { LockIcon } from '@/ui/icons/LockIcon'
 import { ReceivedIcon } from '@/ui/icons/ReceivedIcon'
+import { ReplyIcon } from '@/ui/icons/ReplyIcon'
 import { SendIcon } from '@/ui/icons/SendIcon'
 import { SummaryIcon } from '@/ui/icons/SummaryIcon'
 import { formatMessageText } from '@/util/messageText'
@@ -62,6 +63,8 @@ type MessageCardProps = {
   sendDisabled?: boolean
   sourceControl?: ReactNode
   chatActions?: MessageChatActions
+  onReply?: () => void
+  replyDisabled?: boolean
 }
 
 type MessagePreviewProps = Pick<
@@ -438,6 +441,8 @@ export function MessageCard({
   sendDisabled = false,
   sourceControl,
   chatActions,
+  onReply,
+  replyDisabled = false,
 }: MessageCardProps) {
   const { t } = useTranslation()
   const [confirmingDelete, setConfirmingDelete] = useState(false)
@@ -541,6 +546,16 @@ export function MessageCard({
                 {(selected || message.status !== 'draft') && (
                   <div className='flex min-h-10 w-full min-w-0 flex-wrap items-center justify-end gap-2 sm:w-auto sm:flex-nowrap'>
                     {selected && chatButtons}
+
+                    {selected && !isOwn && onReply && (
+                      <ActionIconButton
+                        label={t('messages.reply')}
+                        compact
+                        disabled={replyDisabled || editDisabled}
+                        onClick={onReply}>
+                        <ReplyIcon />
+                      </ActionIconButton>
+                    )}
 
                     {selected && isOwn && message.status !== 'shared' && (
                       <ActionIconButton

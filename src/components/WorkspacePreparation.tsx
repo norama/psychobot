@@ -24,7 +24,7 @@ import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { SelectAllCheckbox } from '@/ui/SelectAllCheckbox'
 import { getStoredMessage, storeMessage } from '@/util/messagePreference'
-import { formatMessageText, getMessageLabel } from '@/util/messageText'
+import { formatMessageText, formatReplyDraft, getMessageLabel } from '@/util/messageText'
 import { buildMessageTree } from '@/util/messageTree'
 import { useMessageRead } from '@/util/useMessageRead'
 import { useMessageReadReceipts } from '@/util/useMessageReadReceipts'
@@ -124,6 +124,10 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
   const [chatError, setChatError] = useState<string | null>(null)
   const [chatPending, setChatPending] = useState(false)
   const chatRequestRef = useRef<object | null>(null)
+  const [aiWork, setAIWork] = useState(false)
+  const [composerKey, setComposerKey] = useState(0)
+  const [pendingReply, setPendingReply] = useState<TopicMessageInput | null>(null)
+  const [replyFocusRequest, setReplyFocusRequest] = useState(0)
 
   const tree = useMemo(
     () => (state.status === 'ready' ? buildMessageTree(state.entries, state.sources) : null),
@@ -542,6 +546,55 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
     requestDraftReplacement(content)
   }
 
+  useEffect(() => {
+    if (replyFocusRequest === 0) return
+
+    const frame = window.requestAnimationFrame(() => {
+      composerRef.current?.scrollIntoView({ behavior: 'auto', block: 'center' })
+
+      const textarea = composerRef.current?.querySelector('textarea')
+      textarea?.focus({ preventScroll: true })
+      textarea?.setSelectionRange(0, 0)
+      if (textarea) textarea.scrollTop = 0
+    })
+
+    return () => window.cancelAnimationFrame(frame)
+  }, [replyFocusRequest])
+
+  const replyDisabled =
+    summarySourceIds.length > 0 ||
+    composerState.saving ||
+    pendingSummaryIdRef.current !== null ||
+    chatPending ||
+    pendingReply !== null ||
+    pendingDraftContent !== null
+
+  function applyReply(reply: TopicMessageInput) {
+    if (composerState.saving) return
+
+    setPendingReply(null)
+    setPendingDraftContent(null)
+    setDraft(reply)
+    // Remounting also discards AI instructions and proposals.
+    setComposerKey((key) => key + 1)
+    setReplyFocusRequest((request) => request + 1)
+  }
+
+  function handleReply(id: string) {
+    const message =
+      state.status === 'ready' ? state.entries.find((entry) => entry.id === id) : undefined
+
+    if (replyDisabled || !message || message.created_by === userId) return
+
+    const reply = formatReplyDraft(message, t('messages.replyUntitledTitle'))
+
+    if (composerState.dirty || aiWork) {
+      setPendingReply(reply)
+    } else {
+      applyReply(reply)
+    }
+  }
+
   const chatBlocked = composerState.dirty || composerState.saving || chatPending
   const attachedChatIds = state.status === 'ready' ? state.attachedChatIds : NO_CHAT_IDS
   const chatSourceHrefs = useMemo(() => {
@@ -691,6 +744,8 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
             onSend={handleSend}
             sendDisabled={composerState.saving || pendingSummaryIdRef.current !== null}
             chatActions={chatActions}
+            onReply={handleReply}
+            replyDisabled={replyDisabled}
             onWriteMessage={() => {
               composerRef.current?.scrollIntoView({
                 behavior: 'auto',
@@ -737,6 +792,8 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
           </div>
           <div ref={composerRef}>
             <WorkspaceMessageComposer
+              key={composerKey}
+              onAIWorkChange={setAIWork}
               topicId={topicId}
               sources={selectedSummarySources}
               value={draft}
@@ -762,6 +819,27 @@ export function WorkspacePreparation({ topicId, userId }: WorkspacePreparationPr
             />
           </div>
         </div>
+      )}
+      {pendingReply !== null && (
+        <Dialog
+          title={t('messages.replaceDraftTitle')}
+          onClose={() => setPendingReply(null)}
+          showCloseButton={false}>
+          <p>{t('messages.replaceForReplyHint')}</p>
+
+          <div className='mt-6 flex flex-wrap justify-end gap-2'>
+            <Button type='button' variant='secondary' onClick={() => setPendingReply(null)}>
+              {t('messages.cancel')}
+            </Button>
+
+            <Button
+              type='button'
+              disabled={composerState.saving}
+              onClick={() => applyReply(pendingReply)}>
+              {t('messages.replaceText')}
+            </Button>
+          </div>
+        </Dialog>
       )}
       {pendingDraftContent !== null && (
         <Dialog

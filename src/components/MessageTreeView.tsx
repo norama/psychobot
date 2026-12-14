@@ -31,6 +31,8 @@ type MessageTreeViewProps = {
   onDelete: (messageId: string) => Promise<void>
   onSend?: (messageId: string) => Promise<void>
   onWriteMessage: () => void
+  onReply?: (messageId: string) => void
+  replyDisabled?: boolean
   sendDisabled?: boolean
   chatActions?: TopicChatActions
   sourceSelection?: {
@@ -94,6 +96,8 @@ function MessageView(props: MessageViewProps) {
     sendDisabled = false,
     sourceSelection,
     chatActions,
+    onReply,
+    replyDisabled = false,
   } = props
 
   const { t } = useTranslation()
@@ -160,6 +164,8 @@ function MessageView(props: MessageViewProps) {
           onEditorStateChange={onEditorStateChange}
           onSend={onSend ? () => onSend(messageId) : undefined}
           sendDisabled={sendDisabled}
+          onReply={onReply ? () => onReply(messageId) : undefined}
+          replyDisabled={replyDisabled}
           chatActions={chatActionsFor(messageId, chatActions, editingMessageId !== null)}
           sourceControl={
             sourceSelection && message.created_by === userId && !tree.parentById.has(messageId) ? (
@@ -229,6 +235,8 @@ export function MessageTreeView({
   onDelete,
   onSend,
   onWriteMessage,
+  onReply,
+  replyDisabled = false,
   sendDisabled = false,
   sourceSelection,
   chatActions,
@@ -396,6 +404,8 @@ export function MessageTreeView({
             onEditorStateChange={setEditorState}
             onSend={onSend}
             onWriteMessage={onWriteMessage}
+            onReply={onReply}
+            replyDisabled={replyDisabled}
             sendDisabled={sendDisabled}
             chatActions={chatActions}
             sourceSelection={sourceSelection}

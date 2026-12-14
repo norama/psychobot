@@ -1,6 +1,7 @@
 import type { TopicMessage } from '@/db/topicMessages'
 import { CheckboxPill } from '@/ui/CheckboxPill'
 import { useMessageAIAssistant } from '@/util/useMessageAIAssistant'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MessageAIAssistance } from './MessageAIAssistance'
 import { MessageProposalDialog } from './MessageProposalDialog'
@@ -13,6 +14,8 @@ type WorkspaceMessageComposerProps = Omit<PreparationEntryComposerProps, 'afterA
   topicId: string
   chatMessageId?: string
   sources: Pick<TopicMessage, 'id' | 'title' | 'content'>[]
+  // True while AI instructions, a pending generation or a proposal exist.
+  onAIWorkChange?: (active: boolean) => void
 }
 
 export function WorkspaceMessageComposer({
@@ -23,6 +26,7 @@ export function WorkspaceMessageComposer({
   onChange,
   actions,
   disabled = false,
+  onAIWorkChange,
   ...composerProps
 }: WorkspaceMessageComposerProps) {
   const { t } = useTranslation()
@@ -34,6 +38,15 @@ export function WorkspaceMessageComposer({
     disabled,
     chatMessageId,
   })
+
+  const aiWork =
+    assistant.instructions.trim().length > 0 || assistant.generating || assistant.proposal !== null
+
+  useEffect(() => {
+    onAIWorkChange?.(aiWork)
+  }, [aiWork, onAIWorkChange])
+
+  useEffect(() => () => onAIWorkChange?.(false), [onAIWorkChange])
 
   return (
     <>
