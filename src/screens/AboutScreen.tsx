@@ -1,5 +1,7 @@
+import { AppLink } from '@/ui/AppLink'
 import logo from '@/ui/psychobot.svg'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 
 const videoId = 'aagaegf7RQ4'
 const email = 'norama.matema@gmail.com'
@@ -16,13 +18,16 @@ export function AboutScreen() {
   return (
     <div className='min-h-screen bg-[#fffcf8] text-[#203b3b]'>
       <main className='mx-auto max-w-4xl px-5 py-8 sm:px-10'>
-        <div className='flex items-center gap-2 text-3xl font-bold text-[#11645d]'>
+        <Link
+          to='/'
+          aria-label={t('about.openApp')}
+          className='inline-flex items-center gap-2 text-3xl font-bold text-[#11645d] no-underline'>
           <img src={logo} width={52} height={52} alt='' />
           <span>
             {name.replace(/Bot$/, '')}
             <span className='text-[#96452c]'>{name.match(/Bot$/)?.[0]}</span>
           </span>
-        </div>
+        </Link>
         <h1 className='mt-6 font-serif text-3xl sm:text-4xl'>{t('about.heading')}</h1>
         <p className='mb-5 text-lg'>{t('about.intro')}</p>
         <iframe
@@ -70,7 +75,22 @@ export function AboutScreen() {
             {email}
           </a>
         </section>
-        <p className='mt-5 text-sm'>{t('about.notice')}</p>
+        <section className='mt-6'>
+          <h2 className='mb-2 text-xl font-bold'>
+            <AppLink to='/'>{t('about.openApp')}</AppLink>
+          </h2>
+          <p>
+            <AppLink to='/therapist' className='font-semibold'>
+              {t('about.therapistLink')}
+            </AppLink>{' '}
+            {t('about.therapistHint')}{' '}
+            <AppLink to='/client' className='font-semibold'>
+              {t('about.clientLink')}
+            </AppLink>{' '}
+            {t('about.clientHint')}
+          </p>
+          <p className='mt-2 text-sm'>{t('about.notice')}</p>
+        </section>
       </main>
     </div>
   )

@@ -3,6 +3,11 @@
     "name": "PsychoBot"
   },
   "about": {
+    "openApp": "Otevřít PsychoBot",
+    "therapistLink": "Terapeut",
+    "therapistHint": "pozve klienta e-mailem.",
+    "clientLink": "Klient",
+    "clientHint": "přijme pozvánku a vstoupí do společného prostoru.",
     "heading": "Co se děje mezi dvěma sezeními?",
     "intro": "Cestou domů mě napadne, co jsem vlastně chtěla říct. Jak tu myšlenku zachytit a dál s ní pracovat?",
     "video": "PsychoBot mezi sezeními – ukázka s Petrou a její terapeutkou Annou",
