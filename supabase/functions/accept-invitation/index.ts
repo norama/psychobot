@@ -5,6 +5,7 @@
 // Setup type definitions for built-in Supabase Runtime APIs
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "@supabase/server";
+import { sendEmail } from "../_shared/email.ts";
 import { hashInvitationToken } from "../_shared/invitationToken.ts";
 
 type InvitationRecord = {
@@ -41,6 +42,65 @@ async function getToken(req: Request): Promise<string | null> {
     return body.token;
   } catch {
     return null;
+  }
+}
+
+// Best effort: never throws, only logs warnings.
+async function notifyInviter(
+  admin: {
+    auth: {
+      admin: {
+        getUserById: (
+          id: string,
+        ) => Promise<{
+          data: { user: { email?: string | null } | null };
+          error: unknown;
+        }>;
+      };
+    };
+  },
+  invitationId: string,
+  inviterId: string,
+  workspaceId: string,
+  recipientEmail: string,
+) {
+  try {
+    const appBaseUrl = Deno.env.get("APP_BASE_URL")?.trim();
+
+    if (!appBaseUrl) {
+      console.warn("Inviter notification skipped: missing APP_BASE_URL", {
+        invitationId,
+      });
+      return;
+    }
+
+    const { data, error } = await admin.auth.admin.getUserById(inviterId);
+    const inviterEmail = data?.user?.email?.trim();
+
+    if (error || !inviterEmail) {
+      console.warn("Inviter notification skipped: inviter lookup failed", {
+        invitationId,
+      });
+      return;
+    }
+
+    const link = new URL("/therapist", appBaseUrl);
+    link.searchParams.set("workspace", workspaceId);
+
+    const response = await sendEmail(
+      inviterEmail,
+      "Pozvání do PsychoBotu bylo přijato",
+      `Uživatel s adresou ${recipientEmail} přijal Vaše pozvání.\n\nSpolečný pracovní prostor můžete otevřít zde:\n${link.toString()}`,
+    );
+
+    if (!response.ok) {
+      console.warn("Inviter notification email failed", {
+        invitationId,
+        status: response.status,
+      });
+    }
+  } catch {
+    console.warn("Inviter notification failed", { invitationId });
   }
 }
 
@@ -218,6 +278,14 @@ export default {
             workspaceId: workspace.id,
             code: recordError?.code ?? "NO_PENDING_ROW",
           });
+        } else {
+          await notifyInviter(
+            ctx.supabaseAdmin,
+            invitation.id,
+            invitation.inviter_id,
+            workspace.id,
+            user.email,
+          );
         }
       } catch {
         console.warn("Request to record invitation acceptance failed", {
