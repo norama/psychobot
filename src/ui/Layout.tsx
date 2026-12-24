@@ -40,6 +40,7 @@ export function Layout({
   roleLabel,
   narrow = true,
   wideHeader = !narrow,
+  homeTo,
 }: {
   children: ReactNode
   actions?: ReactNode
@@ -48,6 +49,11 @@ export function Layout({
   // every other screen stays narrow and readable.
   narrow?: boolean
   wideHeader?: boolean
+  // Overrides the logo's destination. Undefined keeps the default '/',
+  // which may restore a remembered private workspace. Null disables the
+  // link, for contexts where that restoration would be unsafe (e.g. while
+  // a shared workspace's membership is still unresolved or unavailable).
+  homeTo?: string | null
 }) {
   const { t } = useTranslation()
   const appName = t('app.name')
@@ -55,6 +61,7 @@ export function Layout({
   const [menus, setMenus] = useState<HTMLDivElement | null>(null)
   const [details, setDetails] = useState<HTMLDivElement | null>(null)
   const [navigationLocked, setNavigationLocked] = useState(false)
+  const homeDisabled = navigationLocked || homeTo === null
   return (
     <NavigationLockContext.Provider value={setNavigationLocked}>
     <HeaderSlotContext.Provider value={{ menus, details }}>
@@ -64,13 +71,13 @@ export function Layout({
             <div className='flex min-h-10 items-center justify-between gap-4 max-sm:flex-wrap'>
               <Link
                 className={`inline-flex flex-wrap items-center gap-x-2 font-bold text-brand-900 no-underline ${
-                  navigationLocked ? 'pointer-events-none opacity-65' : ''
+                  homeDisabled ? 'pointer-events-none opacity-65' : ''
                 }`}
-                to='/'
-                aria-disabled={navigationLocked || undefined}
-                tabIndex={navigationLocked ? -1 : undefined}
+                to={homeTo === null ? '#' : (homeTo ?? '/')}
+                aria-disabled={homeDisabled || undefined}
+                tabIndex={homeDisabled ? -1 : undefined}
                 onClick={(event) => {
-                  if (navigationLocked) event.preventDefault()
+                  if (homeDisabled) event.preventDefault()
                 }}>
                 <span className='inline-flex items-center gap-1 text-lg'>
                   <img src={logoUrl} alt='' width={32} height={32} />

@@ -12,9 +12,12 @@ type UserMenuProps = {
   role?: Role
   busy: boolean
   onSignOut: () => void
+  // Overrides the overview link's destination (e.g. back to the shared
+  // workspace entry via `?shared=1`). Defaults to `/${role}`.
+  overviewHref?: string
 }
 
-export function UserMenu({ db, userId, role, busy, onSignOut }: UserMenuProps) {
+export function UserMenu({ db, userId, role, busy, onSignOut, overviewHref }: UserMenuProps) {
   const { t } = useTranslation()
   const [name, setName] = useState<string | null>(null)
 
@@ -46,7 +49,7 @@ export function UserMenu({ db, userId, role, busy, onSignOut }: UserMenuProps) {
       </div>
       {role && (
         <AppLink
-          to={`/${role}`}
+          to={overviewHref ?? `/${role}`}
           onClick={(event) => {
             event.currentTarget.closest('details')?.removeAttribute('open')
           }}
