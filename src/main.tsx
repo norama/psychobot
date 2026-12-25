@@ -139,7 +139,15 @@ function AuthenticatedApp({
     <Layout
       wideHeader={wideHeader}
       homeTo={homeTo}
-      roleLabel={session && !isStandaloneRoute ? t(`connections.roles.${role}`) : undefined}
+      roleLabel={
+        session
+          ? isSharedRoute
+            ? t('shared.navLabel')
+            : !isStandaloneRoute
+              ? t(`connections.roles.${role}`)
+              : undefined
+          : undefined
+      }
       narrow={!session || (workspaceId === null && !isChatRoute && !isSharedRoute)}
       actions={
         session && (

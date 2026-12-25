@@ -46,6 +46,34 @@ export async function getTopicMessages(
   return data;
 }
 
+export type SharedTopicMessage = Pick<
+  TopicMessage,
+  "id" | "topic_id" | "title" | "content" | "created_by" | "read_at"
+> & { shared_at: string };
+
+// Shared-only: never loads private messages, so nothing private reaches the client.
+export async function getSharedTopicMessages(
+  topicId: string,
+  signal?: AbortSignal,
+): Promise<SharedTopicMessage[]> {
+  const query = db
+    .from("topic_messages")
+    .select("id, topic_id, title, content, created_by, shared_at, read_at")
+    .eq("topic_id", topicId)
+    .eq("status", "shared")
+    .order("shared_at", { ascending: true })
+    .order("id", { ascending: true });
+
+  if (signal) query.abortSignal(signal);
+
+  const { data, error } = await query.overrideTypes<
+    SharedTopicMessage[],
+    { merge: false }
+  >();
+  if (error) throw error;
+  return data ?? [];
+}
+
 export async function getTopicMessage(
   topicId: string,
   messageId: string,

@@ -27,6 +27,45 @@ export async function getWorkspaceParticipants(
   return data;
 }
 
+export type SharedWorkspaceParticipants = WorkspaceParticipants & {
+  therapist_name: string | null;
+  client_name: string | null;
+};
+
+// One query for membership and both display names; RLS returns no row for non-members.
+export async function getSharedWorkspaceParticipants(
+  workspaceId: string,
+  signal?: AbortSignal,
+): Promise<SharedWorkspaceParticipants | null> {
+  const query = db.from("workspaces")
+    .select(`
+      id, therapist_id, client_id,
+      therapist:profiles!workspaces_therapist_id_fkey(display_name),
+      client:profiles!workspaces_client_id_fkey(display_name)
+    `)
+    .eq("id", workspaceId);
+
+  if (signal) query.abortSignal(signal);
+
+  const { data, error } = await query.maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+
+  // Cast: to-one embeds are inferred as arrays without generated types.
+  const row = data as unknown as WorkspaceParticipants & {
+    therapist: { display_name: string | null } | null;
+    client: { display_name: string | null } | null;
+  };
+
+  return {
+    id: row.id,
+    therapist_id: row.therapist_id,
+    client_id: row.client_id,
+    therapist_name: row.therapist?.display_name ?? null,
+    client_name: row.client?.display_name ?? null,
+  };
+}
+
 export function useWorkspaces(userId: string, role: Role, workspaceId: string | null) {
   const [state, setState] = useState<WorkspacesState>({ status: "loading" });
 

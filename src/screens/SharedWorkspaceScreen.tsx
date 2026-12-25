@@ -1,6 +1,12 @@
-import { getWorkspaceParticipants } from '@/db/workspaces'
+import { SharedTopicTimeline } from '@/components/SharedTopicTimeline'
+import { WorkspaceTopics } from '@/components/WorkspaceTopics'
+import { getSharedWorkspaceParticipants, type SharedWorkspaceParticipants } from '@/db/workspaces'
 import { AppLink } from '@/ui/AppLink'
 import { Button } from '@/ui/Button'
+import { ConnectionCard } from '@/ui/ConnectionCard'
+import { HeaderDetails, HeaderMenus } from '@/ui/Layout'
+import { Menu } from '@/ui/Menu'
+import { ParticipantsCard } from '@/ui/ParticipantsCard'
 import { getStoredRole, type Role } from '@/util/roleRoute'
 import { validWorkspaceId } from '@/util/workspaceData'
 import { useEffect, useState } from 'react'
@@ -10,7 +16,7 @@ type SharedWorkspaceState =
   | { status: 'loading' }
   | { status: 'unavailable' }
   | { status: 'error' }
-  | { status: 'ready'; role: Role }
+  | { status: 'ready'; role: Role; workspace: SharedWorkspaceParticipants }
 
 type SharedWorkspaceScreenProps = {
   userId: string
@@ -43,7 +49,7 @@ export function SharedWorkspaceScreen({
 
     async function load() {
       try {
-        const data = await getWorkspaceParticipants(workspaceId!, controller.signal)
+        const data = await getSharedWorkspaceParticipants(workspaceId!, controller.signal)
         if (controller.signal.aborted) return
 
         if (!data || (data.therapist_id !== userId && data.client_id !== userId)) {
@@ -51,7 +57,11 @@ export function SharedWorkspaceScreen({
           return
         }
 
-        setState({ status: 'ready', role: data.therapist_id === userId ? 'therapist' : 'client' })
+        setState({
+          status: 'ready',
+          role: data.therapist_id === userId ? 'therapist' : 'client',
+          workspace: data,
+        })
       } catch (error) {
         if (controller.signal.aborted) return
 
@@ -99,13 +109,45 @@ export function SharedWorkspaceScreen({
     )
   }
 
+  const { workspace } = state
+
   return (
-    <div className='p-6 sm:p-10'>
-      <h1>{t('shared.title')}</h1>
-      <p>{t('shared.placeholderText')}</p>
-      <AppLink className='mt-4 inline-block' to={`/${state.role}?shared=1`}>
-        {t('workspace.backToOverview')}
-      </AppLink>
-    </div>
+    <>
+      <HeaderDetails>
+        <ParticipantsCard
+          therapistName={workspace.therapist_name ?? '—'}
+          clientName={workspace.client_name ?? '—'}
+          currentRole={state.role}
+        />
+      </HeaderDetails>
+      <HeaderMenus>
+        <Menu label={t('workspace.infoMenu')}>
+          <ConnectionCard
+            roleLabel={t(`connections.roles.${state.role}`)}
+            counterpartLabel={
+              state.role === 'therapist' ? t('connections.yourClient') : t('connections.yourTherapist')
+            }
+            counterpartName={
+              (state.role === 'therapist' ? workspace.client_name : workspace.therapist_name) ?? '—'
+            }
+          />
+        </Menu>
+      </HeaderMenus>
+      <WorkspaceTopics
+        readonly
+        workspaceId={workspace.id}
+        renderTopicContent={(topicId) => (
+          <SharedTopicTimeline
+            key={`${workspace.id}:${topicId}:${userId}`}
+            topicId={topicId}
+            userId={userId}
+            therapistId={workspace.therapist_id}
+            clientId={workspace.client_id}
+            therapistName={workspace.therapist_name}
+            clientName={workspace.client_name}
+          />
+        )}
+      />
+    </>
   )
 }
