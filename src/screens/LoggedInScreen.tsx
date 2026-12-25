@@ -16,17 +16,10 @@ type LoggedInScreenProps = {
   userId: string
   role: Role
   workspaceId: string | null
-  onWorkspaceUnavailable: (unavailable: boolean) => void
   themes: ReturnType<typeof useThemeCatalog>
 }
 
-export function LoggedInScreen({
-  userId,
-  role,
-  workspaceId,
-  themes,
-  onWorkspaceUnavailable,
-}: LoggedInScreenProps) {
+export function LoggedInScreen({ userId, role, workspaceId, themes }: LoggedInScreenProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
@@ -40,12 +33,6 @@ export function LoggedInScreen({
     else next.delete('shared')
     setSearchParams(next, { replace: true })
   }
-
-  useEffect(() => {
-    onWorkspaceUnavailable(
-      state.status === 'ready' && workspaceId !== null && state.rows.length === 0,
-    )
-  }, [state, workspaceId, onWorkspaceUnavailable])
 
   const themeRole: ThemeRole = singleWorkspace?.therapist_id === userId ? 'therapist' : 'client'
   const { themeId, choose } = useWorkspaceTheme(

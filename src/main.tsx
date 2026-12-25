@@ -50,12 +50,14 @@ function AuthenticatedApp({
   const [callbackExpected] = useState(() => hasOAuthCallback(location))
   const { session, initialized, busy, error, signIn, signOut } = useAuth(callbackExpected)
   const callbackHandled = useRef(false)
-  const [unavailableWorkspace, setUnavailableWorkspace] = useState<string | null>(null)
   const chatKey = isChatRoute && session ? `${session.user.id}:${location.pathname}` : null
   const [chat, setChat] = useState<{ key: string; role: Role } | null>(null)
-  const handleChatRole = useCallback((resolved: Role | null) => {
-    setChat(chatKey && resolved ? { key: chatKey, role: resolved } : null)
-  }, [chatKey])
+  const handleChatRole = useCallback(
+    (resolved: Role | null) => {
+      setChat(chatKey && resolved ? { key: chatKey, role: resolved } : null)
+    },
+    [chatKey],
+  )
   const chatRole = chat && chat.key === chatKey ? chat.role : undefined
 
   // The shared route's verified role, resolved from workspace membership
@@ -63,13 +65,6 @@ function AuthenticatedApp({
   // unresolved, signed out, unavailable, or on error — used to keep header
   // navigation from restoring private preparation in those cases.
   const [sharedRole, setSharedRole] = useState<Role | null>(null)
-  const workspaceKey = session && workspaceId !== null ? `${session.user.id}:${workspaceId}` : null
-  const handleWorkspaceUnavailable = useCallback(
-    (unavailable: boolean) => {
-      setUnavailableWorkspace(unavailable ? workspaceKey : null)
-    },
-    [workspaceKey],
-  )
 
   // Reset as soon as the destination or account changes, so a stale role
   // from a previous shared workspace can't enable header navigation early.
@@ -94,14 +89,10 @@ function AuthenticatedApp({
   }
 
   async function handleSignOut() {
-    // Keep an unavailable link for account switching; ordinary logout returns
-    // to the overview. Scope the result to the current account and workspace.
-    const keepDestination =
-      isInvitationRoute ||
-      isStandaloneRoute ||
-      (workspaceKey !== null && unavailableWorkspace === workspaceKey)
     const signedOut = await signOut()
-    if (signedOut && !keepDestination) navigate(`/${role}`, { replace: true })
+    if (signedOut && !isInvitationRoute) {
+      navigate(`/${role}`, { replace: true })
+    }
   }
 
   const themes = useThemeCatalog()
@@ -198,7 +189,6 @@ function AuthenticatedApp({
             userId={session.user.id}
             role={role}
             workspaceId={workspaceId}
-            onWorkspaceUnavailable={handleWorkspaceUnavailable}
             themes={themes}
           />
         )
