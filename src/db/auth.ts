@@ -7,7 +7,7 @@ export function useAuth(callbackExpected = false) {
   const { t } = useTranslation();
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [errorKey, setError] = useState<"auth.signInFailed" | "auth.signOutFailed" | "">("");
   const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
@@ -17,7 +17,7 @@ export function useAuth(callbackExpected = false) {
     } = db.auth.onAuthStateChange((event, nextSession) => {
       if (!active) return;
       if (event === "INITIAL_SESSION" && !nextSession && callbackExpected) {
-        setError(t("auth.signInFailed"));
+        setError("auth.signInFailed");
       }
       setSession(nextSession);
     });
@@ -26,7 +26,7 @@ export function useAuth(callbackExpected = false) {
     // again. INITIAL_SESSION alone does not expose callback-processing errors.
     void db.auth.initialize().then(({ error: initializationError }) => {
       if (!active) return;
-      if (initializationError) setError(t("auth.signInFailed"));
+      if (initializationError) setError("auth.signInFailed");
       setInitialized(true);
     });
 
@@ -34,7 +34,7 @@ export function useAuth(callbackExpected = false) {
       active = false;
       subscription.unsubscribe();
     };
-  }, [callbackExpected, t]);
+  }, [callbackExpected]);
 
   async function signIn(redirectTo: string) {
     setBusy(true);
@@ -49,7 +49,7 @@ export function useAuth(callbackExpected = false) {
       });
       if (signInError) throw signInError;
     } catch {
-      setError(t("auth.signInFailed"));
+      setError("auth.signInFailed");
       setBusy(false);
     }
   }
@@ -62,11 +62,11 @@ export function useAuth(callbackExpected = false) {
       if (signOutError) throw signOutError;
       return true;
     } catch {
-      setError(t("auth.signOutFailed"));
+      setError("auth.signOutFailed");
       return false;
     } finally {
       setBusy(false);
     }
   }
-  return { session, initialized, busy, error, signIn, signOut };
+  return { session, initialized, busy, error: errorKey ? t(errorKey) : "", signIn, signOut };
 }

@@ -19,18 +19,18 @@ type SharedMessageListProps = {
 
 export function SharedMessageList({ title, emptyText, messages, isOwn }: SharedMessageListProps) {
   const styles = useParticipantStyles()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const searchId = useId()
   const [search, setSearch] = useState('')
 
-  const query = search.trim().toLocaleLowerCase()
+  const query = search.trim().toLocaleLowerCase(i18n.resolvedLanguage)
 
   const visibleMessages = messages
     .filter(
       (message) =>
         !query ||
-        (message.title ?? '').toLocaleLowerCase().includes(query) ||
-        message.content.toLocaleLowerCase().includes(query),
+        (message.title ?? '').toLocaleLowerCase(i18n.resolvedLanguage).includes(query) ||
+        message.content.toLocaleLowerCase(i18n.resolvedLanguage).includes(query),
     )
     .sort((a, b) => {
       const dateA = new Date(a.shared_at ?? a.created_at).getTime()

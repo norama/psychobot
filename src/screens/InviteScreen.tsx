@@ -12,7 +12,7 @@ type InviteScreenProps = {
 type InvitationState =
   | { status: 'loading' }
   | { status: 'ready'; invitation: InvitationDetails }
-  | { status: 'error'; message: string }
+  | { status: 'error'; message?: string }
 
 export function InviteScreen({ token, userEmail }: InviteScreenProps) {
   const navigate = useNavigate()
@@ -30,7 +30,8 @@ export function InviteScreen({ token, userEmail }: InviteScreenProps) {
       try {
         const invitation = await getInvitation(token!)
         if (!invitation) {
-          throw new Error(t('invitation.loadFailed'))
+          if (active) setState({ status: 'error' })
+          return
         }
 
         if (active) {
@@ -40,7 +41,7 @@ export function InviteScreen({ token, userEmail }: InviteScreenProps) {
         if (active) {
           setState({
             status: 'error',
-            message: error instanceof Error ? error.message : t('invitation.loadFailed'),
+            message: error instanceof Error ? error.message : undefined,
           })
         }
       }
@@ -51,7 +52,7 @@ export function InviteScreen({ token, userEmail }: InviteScreenProps) {
     return () => {
       active = false
     }
-  }, [token, t])
+  }, [token])
 
   async function handleAccept() {
     if (!token || accepting || state.status !== 'ready') return
@@ -84,7 +85,7 @@ export function InviteScreen({ token, userEmail }: InviteScreenProps) {
         ) : state.status === 'loading' ? (
           <p role='status'>{t('invitation.loading')}</p>
         ) : state.status === 'error' ? (
-          <p role='alert'>{state.message}</p>
+          <p role='alert'>{state.message ?? t('invitation.loadFailed')}</p>
         ) : (
           <>
             <p>
