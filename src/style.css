@@ -11,7 +11,8 @@
   --brand-s: 0%;
 }
 
-@theme {
+/* Resolve hue and saturation where the utility is used, including inside cards. */
+@theme inline {
   --color-brand-50: hsl(var(--brand-h) var(--brand-s) 97%);
   --color-brand-100: hsl(var(--brand-h) var(--brand-s) 93%);
   --color-brand-200: hsl(var(--brand-h) var(--brand-s) 85%);
@@ -40,13 +41,14 @@ p + p {
   margin-bottom: 0.75rem;
 }
 :focus-visible {
-  outline: 2px solid var(--color-brand-700);
+  outline: 2px solid;
+  @apply outline-brand-700;
   outline-offset: 2px;
 }
 
 input:focus-visible,
 textarea:focus-visible {
-  border-color: var(--color-brand-700);
+  @apply border-brand-700;
   outline-offset: 0;
 }
 .connection {
@@ -108,25 +110,26 @@ dd {
 }
 
 .markdown-content a {
-  color: var(--color-brand-700);
+  @apply text-brand-700;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 .markdown-content a:hover {
-  color: var(--color-brand-900);
+  @apply text-brand-900;
 }
 
 .markdown-content blockquote {
   margin-left: 0.5rem;
-  border-left: 4px solid var(--color-brand-400);
+  border-left: 4px solid;
+  @apply border-l-brand-400;
   padding-left: 1rem;
-  color: var(--color-brand-800);
+  @apply text-brand-800;
 }
 
 .markdown-content code {
   border-radius: 0.25rem;
-  background: var(--color-brand-100);
+  @apply bg-brand-100;
   padding: 0.125rem 0.25rem;
   font-size: 0.875em;
 }
@@ -134,7 +137,7 @@ dd {
 .markdown-content pre {
   overflow-x: auto;
   border-radius: 0.5rem;
-  background: var(--color-brand-100);
+  @apply bg-brand-100;
   padding: 0.75rem;
 }
 
@@ -150,10 +153,11 @@ dd {
 }
 
 .markdown-content :is(th, td) {
-  border: 1px solid var(--color-brand-300);
+  border: 1px solid;
+  @apply border-brand-300;
   padding: 0.375rem 0.75rem;
 }
 
 .markdown-content hr {
-  border-color: var(--color-brand-300);
+  @apply border-brand-300;
 }

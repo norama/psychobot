@@ -1,3 +1,4 @@
+import { useParticipantStyles } from '@/ui/ParticipantThemes'
 import type { TopicMessage, TopicMessageInput } from '@/db/topicMessages'
 import { AppLink } from '@/ui/AppLink'
 import { Badge } from '@/ui/Badge'
@@ -444,6 +445,7 @@ export function MessageCard({
   onReply,
   replyDisabled = false,
 }: MessageCardProps) {
+  const styles = useParticipantStyles()
   const { t } = useTranslation()
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [confirmingSend, setConfirmingSend] = useState(false)
@@ -501,7 +503,8 @@ export function MessageCard({
       } ${isOwn ? 'ml-auto' : 'mr-auto'}`}>
       <div className='min-w-0 flex-1'>
         <div
-          className={messageFrameClassName({ chatNode, isOwn, selected })}>
+          style={isOwn ? styles.viewer : styles.counterpart}
+          className={`text-brand-950 ${messageFrameClassName({ chatNode, isOwn, selected })}`}>
           {editing ? (
             <div className='px-4 pb-4'>
               {isSummary && (

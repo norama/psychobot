@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { type CSSProperties, useEffect, useRef, useState } from 'react'
 import { db } from './supabase'
 
 export type ThemeCategory = 'signed_out' | 'signed_in' | 'workspace' | 'invitation'
@@ -48,6 +48,95 @@ export function useFixedTheme(themes: Theme[] | null, category: ThemeCategory | 
   }, [themes, category])
 }
 
+export function resolveWorkspaceTheme(
+  themes: Theme[] | null,
+  themeId: string | null | undefined,
+  role: ThemeRole,
+) {
+  if (!themes || themeId === undefined) return undefined
+  return (
+    themes.find((theme) => theme.category === 'workspace' && theme.id === themeId) ??
+    themes.find((theme) => theme.category === 'workspace' && theme.default_for_role === role)
+  )
+}
+
+// Apply only to the participant's card. The document theme stays unchanged.
+export function participantStyle(theme: Theme | undefined): CSSProperties | undefined {
+  if (!theme) return undefined
+  return {
+    '--brand-h': String(theme.hue),
+    '--brand-s': `${theme.saturation}%`,
+  } as CSSProperties
+}
+
+type Preference = { key: string; id: string | null }
+
+function usePreference(userId: string, workspaceId: string, owner: 'viewer' | 'counterpart') {
+  const key = `${userId}:${workspaceId}:${owner}`
+  const pending = useRef<AbortController | null>(null)
+  const [preference, setPreference] = useState<Preference | null>(null)
+
+  useEffect(() => {
+    if (!workspaceId || !userId) return
+    const controller = new AbortController()
+    pending.current = controller
+    const { signal } = controller
+
+    async function load() {
+      if (owner === 'counterpart') {
+        const { data, error } = await db
+          .rpc('get_counterpart_workspace_theme', { p_workspace_id: workspaceId })
+          .abortSignal(signal)
+        if (error) throw error
+        return typeof data === 'string' ? data : null
+      }
+
+      const { data, error } = await db
+        .from('workspace_theme_preferences')
+        .select('theme_id')
+        .eq('user_id', userId)
+        .eq('workspace_id', workspaceId)
+        .abortSignal(signal)
+        .maybeSingle()
+      if (error) throw error
+      return typeof data?.theme_id === 'string' ? data.theme_id : null
+    }
+
+    void load()
+      .catch((error) => {
+        if (!signal.aborted) console.warn('Workspace theme unavailable', error)
+        return null
+      })
+      .then((id) => {
+        if (!signal.aborted) setPreference({ key, id })
+      })
+    return () => controller.abort()
+  }, [key, owner, userId, workspaceId])
+
+  // undefined while loading, null for the role default.
+  const themeId = preference?.key === key ? preference.id : undefined
+  function select(id: string) {
+    // A late initial lookup must not overwrite the viewer's new choice.
+    pending.current?.abort()
+    setPreference({ key, id })
+  }
+
+  return { themeId, select }
+}
+
+// Read-only lookup for shared cards and the other participant in private preparation.
+export function useParticipantTheme(
+  themes: Theme[] | null,
+  userId: string,
+  workspaceId: string,
+  viewerRole: ThemeRole,
+  owner: 'viewer' | 'counterpart',
+) {
+  const { themeId } = usePreference(userId, workspaceId, owner)
+  const role = owner === 'viewer' ? viewerRole : viewerRole === 'client' ? 'therapist' : 'client'
+  return resolveWorkspaceTheme(themes, themeId, role)
+}
+
 // Applies the viewer's saved theme for one workspace, or their role's
 // default when nothing is saved yet. Pass workspaceId as '' to opt out
 // (no valid single workspace in view right now).
@@ -57,37 +146,15 @@ export function useWorkspaceTheme(
   workspaceId: string,
   role: ThemeRole,
 ) {
-  // undefined: not loaded yet, so skip applying anything until the real
-  // value is known (nothing to show but avoids a default-then-saved flash).
-  const [themeId, setThemeId] = useState<string | null | undefined>(undefined)
+  const { themeId, select } = usePreference(userId, workspaceId, 'viewer')
+  const active = resolveWorkspaceTheme(themes, themeId, role)
 
   useEffect(() => {
-    if (!workspaceId) return
-    const controller = new AbortController()
-    db.from('workspace_theme_preferences')
-      .select('theme_id')
-      .eq('user_id', userId)
-      .eq('workspace_id', workspaceId)
-      .abortSignal(controller.signal)
-      .maybeSingle()
-      .then(({ data }: { data: { theme_id: string } | null }) => {
-        if (!controller.signal.aborted) setThemeId(data?.theme_id ?? null)
-      })
-    return () => controller.abort()
-  }, [db, userId, workspaceId])
-
-  useEffect(() => {
-    if (!themes || !workspaceId || themeId === undefined) return
-    const active = themeId
-      ? themes.find((candidate) => candidate.id === themeId)
-      : themes.find(
-          (candidate) => candidate.category === 'workspace' && candidate.default_for_role === role,
-        )
-    if (active) applyTheme(active)
-  }, [themes, workspaceId, themeId, role])
+    if (workspaceId && active) applyTheme(active)
+  }, [workspaceId, active])
 
   async function choose(nextThemeId: string) {
-    setThemeId(nextThemeId)
+    select(nextThemeId)
     await db
       .from('workspace_theme_preferences')
       .upsert({ user_id: userId, workspace_id: workspaceId, theme_id: nextThemeId })

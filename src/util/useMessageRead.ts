@@ -2,8 +2,10 @@ import type { TopicMessage } from "@/db/topicMessages";
 import { markTopicMessageRead } from "@/db/topicMessages";
 import { useEffect } from "react";
 
+type ReadableMessage = Pick<TopicMessage, "id" | "created_by" | "status" | "read_at">;
+
 export function useMessageRead(
-    message: TopicMessage | null | undefined,
+    message: ReadableMessage | null | undefined,
     userId: string,
     onRead: (messageId: string, readAt: string) => void,
 ) {

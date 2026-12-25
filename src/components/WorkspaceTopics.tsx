@@ -10,9 +10,11 @@ import { NewTopicDialog } from './NewTopicDialog'
 type WorkspaceTopicsProps = {
   workspaceId: string
   renderTopicContent?: (topicId: string) => ReactNode
+  // Navigation only: no creation, no private topic preference side effects.
+  readonly?: boolean
 }
 
-export function WorkspaceTopics({ workspaceId, renderTopicContent }: WorkspaceTopicsProps) {
+export function WorkspaceTopics({ workspaceId, renderTopicContent, readonly = false }: WorkspaceTopicsProps) {
   const { t, i18n } = useTranslation()
   const { topicId, chooseTopic } = useTopicRoute()
   const [creating, setCreating] = useState(false)
@@ -22,9 +24,9 @@ export function WorkspaceTopics({ workspaceId, renderTopicContent }: WorkspaceTo
     state.status === 'ready' ? state.topics.find((topic) => topic.id === topicId) : undefined
 
   useEffect(() => {
-    if (state.status !== 'ready') return
+    if (readonly || state.status !== 'ready') return
     storeTopic(workspaceId, selectedTopic?.id ?? null)
-  }, [workspaceId, state.status, selectedTopic?.id])
+  }, [readonly, workspaceId, state.status, selectedTopic?.id])
 
   const dateFormatter = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
     dateStyle: 'short',
@@ -35,13 +37,15 @@ export function WorkspaceTopics({ workspaceId, renderTopicContent }: WorkspaceTo
     <div className='grid min-h-[calc(100dvh-16rem)] grid-cols-1 md:grid-cols-[18rem_minmax(0,1fr)]'>
       <aside className='border-b border-brand-200 bg-brand-50 p-4 md:border-r md:border-b-0'>
         <h2 className='font-semibold'>{t('topics.title')}</h2>
-        <Button
-          type='button'
-          variant='secondary'
-          className='mt-3 w-full'
-          onClick={() => setCreating(true)}>
-          {t('topics.new')}
-        </Button>
+        {!readonly && (
+          <Button
+            type='button'
+            variant='secondary'
+            className='mt-3 w-full'
+            onClick={() => setCreating(true)}>
+            {t('topics.new')}
+          </Button>
+        )}
         {state.status === 'loading' && (
           <p role='status' className='mt-4 text-sm'>
             {t('topics.loading')}
@@ -111,7 +115,7 @@ export function WorkspaceTopics({ workspaceId, renderTopicContent }: WorkspaceTo
         )}
       </section>
 
-      {creating && (
+      {!readonly && creating && (
         <NewTopicDialog
           workspaceId={workspaceId}
           onClose={() => setCreating(false)}

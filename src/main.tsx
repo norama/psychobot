@@ -12,6 +12,7 @@ import { InviteScreen } from './screens/InviteScreen'
 import { LoggedInScreen } from './screens/LoggedInScreen'
 import { LoggedOutScreen } from './screens/LoggedOutScreen'
 import { MessageScreen } from './screens/MessageScreen'
+import { SharedWorkspaceScreen } from './screens/SharedWorkspaceScreen'
 import { UserMenu } from './screens/UserMenu'
 import './style.css'
 import { Layout } from './ui/Layout'
@@ -26,6 +27,7 @@ type AppRouteProps = {
   isInvitationRoute?: boolean
   isMessageRoute?: boolean
   isChatRoute?: boolean
+  isSharedRoute?: boolean
 }
 
 function AuthenticatedApp({
@@ -33,27 +35,42 @@ function AuthenticatedApp({
   isInvitationRoute = false,
   isMessageRoute = false,
   isChatRoute = false,
+  isSharedRoute = false,
 }: AppRouteProps) {
   const { t } = useTranslation()
   const { chooseRole, workspaceId, invitationToken, location, navigate } = useAppRoute(
     role,
     isInvitationRoute,
     isChatRoute,
+    isSharedRoute,
   )
   // Standalone routes derive their workspace and role from data, not the URL.
-  const isStandaloneRoute = isMessageRoute || isChatRoute
+  const isStandaloneRoute = isMessageRoute || isChatRoute || isSharedRoute
   const wideHeader = isStandaloneRoute || workspaceId !== null
   const [callbackExpected] = useState(() => hasOAuthCallback(location))
   const { session, initialized, busy, error, signIn, signOut } = useAuth(callbackExpected)
   const callbackHandled = useRef(false)
-  const [unavailableWorkspace, setUnavailableWorkspace] = useState<string | null>(null)
-  const workspaceKey = session && workspaceId !== null ? `${session.user.id}:${workspaceId}` : null
-  const handleWorkspaceUnavailable = useCallback(
-    (unavailable: boolean) => {
-      setUnavailableWorkspace(unavailable ? workspaceKey : null)
+  const chatKey = isChatRoute && session ? `${session.user.id}:${location.pathname}` : null
+  const [chat, setChat] = useState<{ key: string; role: Role } | null>(null)
+  const handleChatRole = useCallback(
+    (resolved: Role | null) => {
+      setChat(chatKey && resolved ? { key: chatKey, role: resolved } : null)
     },
-    [workspaceKey],
+    [chatKey],
   )
+  const chatRole = chat && chat.key === chatKey ? chat.role : undefined
+
+  // The shared route's verified role, resolved from workspace membership
+  // data (never from the URL or the remembered role). Null while
+  // unresolved, signed out, unavailable, or on error — used to keep header
+  // navigation from restoring private preparation in those cases.
+  const [sharedRole, setSharedRole] = useState<Role | null>(null)
+
+  // Reset as soon as the destination or account changes, so a stale role
+  // from a previous shared workspace can't enable header navigation early.
+  useEffect(() => {
+    setSharedRole(null)
+  }, [isSharedRoute, workspaceId, session?.user.id])
 
   useEffect(() => {
     if (!initialized || session === undefined || callbackHandled.current) return
@@ -72,14 +89,10 @@ function AuthenticatedApp({
   }
 
   async function handleSignOut() {
-    // Keep an unavailable link for account switching; ordinary logout returns
-    // to the overview. Scope the result to the current account and workspace.
-    const keepDestination =
-      isInvitationRoute ||
-      isStandaloneRoute ||
-      (workspaceKey !== null && unavailableWorkspace === workspaceKey)
     const signedOut = await signOut()
-    if (signedOut && !keepDestination) navigate(`/${role}`, { replace: true })
+    if (signedOut && !isInvitationRoute) {
+      navigate(`/${role}`, { replace: true })
+    }
   }
 
   const themes = useThemeCatalog()
@@ -100,29 +113,56 @@ function AuthenticatedApp({
         ? 'invitation'
         : isChatRoute
           ? null
-          : workspaceId === null
+          : isSharedRoute
             ? 'signed_in'
-            : null,
+            : workspaceId === null
+              ? 'signed_in'
+              : null,
   )
 
   if (!initialized || session === undefined)
     return (
-      <Layout wideHeader={wideHeader}>
+      <Layout wideHeader={wideHeader} homeTo={null}>
         <p role='status'>{t('auth.checking')}</p>
       </Layout>
     )
 
+  const sharedOverview =
+    !isStandaloneRoute &&
+    !isInvitationRoute &&
+    workspaceId === null &&
+    new URLSearchParams(location.search).get('shared') === '1'
+
+  const homeTo = isSharedRoute
+    ? sharedRole
+      ? `/${sharedRole}?shared=1`
+      : null
+    : sharedOverview
+      ? `/${role}?shared=1`
+      : undefined
+  const sharedOverviewHref = isSharedRoute && sharedRole ? `/${sharedRole}?shared=1` : undefined
+
   return (
     <Layout
       wideHeader={wideHeader}
-      roleLabel={session && !isStandaloneRoute ? t(`connections.roles.${role}`) : undefined}
-      narrow={!session || (workspaceId === null && !isChatRoute)}
+      homeTo={homeTo}
+      roleLabel={
+        session
+          ? isSharedRoute
+            ? t('shared.navLabel')
+            : !isStandaloneRoute
+              ? t(`connections.roles.${role}`)
+              : undefined
+          : undefined
+      }
+      narrow={!session || (workspaceId === null && !isChatRoute && !isSharedRoute)}
       actions={
         session && (
           <UserMenu
             db={db}
             userId={session.user.id}
-            role={isStandaloneRoute ? undefined : role}
+            role={isSharedRoute ? (sharedRole ?? undefined) : isStandaloneRoute ? chatRole : role}
+            overviewHref={isChatRoute ? `/${chatRole ?? role}` : sharedOverviewHref}
             busy={busy}
             onSignOut={handleSignOut}
           />
@@ -132,12 +172,21 @@ function AuthenticatedApp({
       {session ? (
         isChatRoute ? (
           <ChatScreen
+            onRoleResolved={handleChatRole}
             key={`${session.user.id}:${location.pathname}`}
             userId={session.user.id}
             themes={themes}
           />
         ) : isMessageRoute ? (
           <MessageScreen key={`${session.user.id}:${location.pathname}`} userId={session.user.id} />
+        ) : isSharedRoute ? (
+          <SharedWorkspaceScreen
+            key={`${session.user.id}:${workspaceId}`}
+            themes={themes}
+            userId={session.user.id}
+            workspaceId={workspaceId}
+            onRoleResolved={setSharedRole}
+          />
         ) : isInvitationRoute ? (
           <InviteScreen
             key={`${session.user.id}:${session.user.email ?? ''}:${invitationToken}`}
@@ -150,7 +199,6 @@ function AuthenticatedApp({
             userId={session.user.id}
             role={role}
             workspaceId={workspaceId}
-            onWorkspaceUnavailable={handleWorkspaceUnavailable}
             themes={themes}
           />
         )
@@ -209,6 +257,12 @@ function ChatRoute() {
   return <App role={getStoredRole() ?? 'client'} isChatRoute />
 }
 
+function SharedRoute() {
+  // The remembered role only chooses the signed-out/sign-in shell; the
+  // shared workspace page derives the real role from verified membership.
+  return <App role={getStoredRole() ?? 'client'} isSharedRoute />
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
@@ -224,6 +278,7 @@ createRoot(document.getElementById('root')!).render(
           element={<App role='client' isMessageRoute />}
         />
         <Route path='/chat/:messageId' caseSensitive element={<ChatRoute />} />
+        <Route path='/shared' caseSensitive element={<SharedRoute />} />
         <Route path='*' element={<RememberedDestination />} />
       </Routes>
     </BrowserRouter>

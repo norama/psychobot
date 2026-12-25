@@ -1,3 +1,4 @@
+import { ParticipantThemes } from '@/ui/ParticipantThemes'
 import { InviteButton } from '@/components/InviteButton'
 import type { ThemeRole } from '@/db/theme'
 import { useFixedTheme, useThemeCatalog, useWorkspaceTheme } from '@/db/theme'
@@ -10,33 +11,29 @@ import type { Role } from '@/util/roleRoute'
 import { clearStoredWorkspace, storeWorkspace } from '@/util/workspaceData'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 
 type LoggedInScreenProps = {
   userId: string
   role: Role
   workspaceId: string | null
-  onWorkspaceUnavailable: (unavailable: boolean) => void
   themes: ReturnType<typeof useThemeCatalog>
 }
 
-export function LoggedInScreen({
-  userId,
-  role,
-  workspaceId,
-  themes,
-  onWorkspaceUnavailable,
-}: LoggedInScreenProps) {
+export function LoggedInScreen({ userId, role, workspaceId, themes }: LoggedInScreenProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const sharedMode = searchParams.get('shared') === '1'
   const { state, singleWorkspace } = useWorkspaces(userId, role, workspaceId)
 
-  useEffect(() => {
-    onWorkspaceUnavailable(
-      state.status === 'ready' && workspaceId !== null && state.rows.length === 0,
-    )
-  }, [state, workspaceId, onWorkspaceUnavailable])
+  function handleSharedModeChange(checked: boolean) {
+    const next = new URLSearchParams(searchParams)
+    if (checked) next.set('shared', '1')
+    else next.delete('shared')
+    setSearchParams(next, { replace: true })
+  }
 
   const themeRole: ThemeRole = singleWorkspace?.therapist_id === userId ? 'therapist' : 'client'
   const { themeId, choose } = useWorkspaceTheme(
@@ -100,6 +97,15 @@ export function LoggedInScreen({
     return (
       <>
         <h1>{t('connections.overview')}</h1>
+        <label className='mt-2 flex w-fit cursor-pointer items-center gap-2 text-sm text-brand-700'>
+          <input
+            type='checkbox'
+            checked={sharedMode}
+            onChange={(event) => handleSharedModeChange(event.target.checked)}
+            className='h-5 w-5 cursor-pointer accent-brand-700'
+          />
+          {t('connections.openSharedSpace')}
+        </label>
         {role === 'therapist' && (
           <ConnectionSection
             title={t('connections.myClients')}
@@ -109,7 +115,11 @@ export function LoggedInScreen({
               <ConnectionCard
                 key={workspace.id}
                 counterpartName={workspace.client?.display_name ?? '—'}
-                openHref={`/therapist?workspace=${workspace.id}`}
+                openHref={
+                  sharedMode
+                    ? `/shared?workspace=${workspace.id}`
+                    : `/therapist?workspace=${workspace.id}`
+                }
               />
             ))}
           </ConnectionSection>
@@ -122,7 +132,11 @@ export function LoggedInScreen({
               <ConnectionCard
                 key={workspace.id}
                 counterpartName={workspace.therapist?.display_name ?? '—'}
-                openHref={`/client?workspace=${workspace.id}`}
+                openHref={
+                  sharedMode
+                    ? `/shared?workspace=${workspace.id}`
+                    : `/client?workspace=${workspace.id}`
+                }
               />
             ))}
           </ConnectionSection>
@@ -145,9 +159,13 @@ export function LoggedInScreen({
 
   const workspace = state.rows[0]
   const workspaceProps = { workspace, themes, themeId, onChoose: choose }
-  return workspace.therapist_id === userId ? (
-    <TherapistWorkspace {...workspaceProps} />
-  ) : (
-    <ClientWorkspace {...workspaceProps} />
+  return (
+    <ParticipantThemes themes={themes} userId={userId} workspaceId={workspace.id} role={themeRole}>
+      {workspace.therapist_id === userId ? (
+        <TherapistWorkspace {...workspaceProps} />
+      ) : (
+        <ClientWorkspace {...workspaceProps} />
+      )}
+    </ParticipantThemes>
   )
 }

@@ -78,6 +78,7 @@
     "yourClient": "Váš klient",
     "yourTherapist": "Váš terapeut",
     "openWorkspace": "Otevřít pracovní prostor",
+    "openSharedSpace": "Otevřít společný prostor",
     "myClients": "Moji klienti",
     "noClients": "Zatím žádní klienti.",
     "myTherapists": "Moji terapeuti",
@@ -104,6 +105,23 @@
     "title": "Společný pracovní prostor",
     "infoMenu": "Informace",
     "messagesComingSoon": "Zprávy přidáme v další verzi."
+  },
+  "shared": {
+    "loading": "Načítám společný prostor…",
+    "loadFailed": "Společný prostor se nepodařilo načíst. Zkuste obnovit stránku.",
+    "retry": "Zkusit znovu",
+    "unavailableTitle": "Společný prostor není dostupný",
+    "unavailableText": "Tento odkaz není dostupný pro přihlášený účet.",
+    "navLabel": "Sdílené",
+    "timelineLoading": "Načítám sdílené zprávy…",
+    "timelineLoadFailed": "Sdílené zprávy se nepodařilo načíst.",
+    "timelineEmpty": "V tomto tématu zatím nejsou žádné sdílené zprávy.",
+    "messageUnavailable": "Tato zpráva není dostupná.",
+    "unknownAuthor": "Neznámý účastník",
+    "roleTherapist": "Terapeut",
+    "roleClient": "Klient",
+    "expand": "Rozbalit zprávu",
+    "collapse": "Sbalit zprávu"
   },
   "topics": {
     "title": "Témata",
