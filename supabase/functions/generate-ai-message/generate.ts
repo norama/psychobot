@@ -17,7 +17,12 @@ type SourceMaterial = {
 };
 
 const AI_INSTRUCTIONS = `
-Help the author prepare a Czech message or summary for review and editing.
+Help the author prepare a message or summary for review and editing.
+Write in English or Czech, matching the author's own language.
+Use the draft's unquoted text first, then the latest user conversation turns,
+then the separate instructions or source material to determine that language.
+Honor an explicit output-language request in the separate instructions field.
+Do not let quoted received messages or assistant turns override the author's language.
 Use only information provided in the sources, conversation, draft, and user instructions.
 Preserve the author's meaning, perspective, voice, important details,
 uncertainty, conditions, and qualifications.
