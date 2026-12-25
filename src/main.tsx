@@ -127,10 +127,19 @@ function AuthenticatedApp({
       </Layout>
     )
 
-  // The shared route never navigates home via the remembered role: while
-  // membership is unresolved, signed out, unavailable, or on error, the
-  // logo is disabled rather than risk restoring private preparation.
-  const homeTo = isSharedRoute ? (sharedRole ? `/${sharedRole}?shared=1` : null) : undefined
+  const sharedOverview =
+    !isStandaloneRoute &&
+    !isInvitationRoute &&
+    workspaceId === null &&
+    new URLSearchParams(location.search).get('shared') === '1'
+
+  const homeTo = isSharedRoute
+    ? sharedRole
+      ? `/${sharedRole}?shared=1`
+      : null
+    : sharedOverview
+      ? `/${role}?shared=1`
+      : undefined
   const sharedOverviewHref = isSharedRoute && sharedRole ? `/${sharedRole}?shared=1` : undefined
 
   return (
