@@ -1,3 +1,5 @@
+import { ParticipantThemes } from '@/ui/ParticipantThemes'
+import type { Theme } from '@/db/theme'
 import { SharedTopicTimeline } from '@/components/SharedTopicTimeline'
 import { WorkspaceTopics } from '@/components/WorkspaceTopics'
 import { getSharedWorkspaceParticipants, type SharedWorkspaceParticipants } from '@/db/workspaces'
@@ -19,6 +21,7 @@ type SharedWorkspaceState =
   | { status: 'ready'; role: Role; workspace: SharedWorkspaceParticipants }
 
 type SharedWorkspaceScreenProps = {
+  themes: Theme[] | null
   userId: string
   workspaceId: string | null
   // Reports the verified role (or null while unresolved/unavailable) so the
@@ -27,6 +30,7 @@ type SharedWorkspaceScreenProps = {
 }
 
 export function SharedWorkspaceScreen({
+  themes,
   userId,
   workspaceId,
   onRoleResolved,
@@ -112,7 +116,12 @@ export function SharedWorkspaceScreen({
   const { workspace } = state
 
   return (
-    <>
+    <ParticipantThemes
+      shared
+      themes={themes}
+      userId={userId}
+      workspaceId={workspace.id}
+      role={state.role}>
       <HeaderDetails>
         <ParticipantsCard
           therapistName={workspace.therapist_name ?? '—'}
@@ -148,6 +157,6 @@ export function SharedWorkspaceScreen({
           />
         )}
       />
-    </>
+    </ParticipantThemes>
   )
 }

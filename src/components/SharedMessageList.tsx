@@ -1,3 +1,4 @@
+import { useParticipantStyles } from '@/ui/ParticipantThemes'
 import type { TopicMessage } from '@/db/topicMessages'
 import { AppLink } from '@/ui/AppLink'
 import { Badge } from '@/ui/Badge'
@@ -17,6 +18,7 @@ type SharedMessageListProps = {
 }
 
 export function SharedMessageList({ title, emptyText, messages, isOwn }: SharedMessageListProps) {
+  const styles = useParticipantStyles()
   const { t } = useTranslation()
   const searchId = useId()
   const [search, setSearch] = useState('')
@@ -67,7 +69,10 @@ export function SharedMessageList({ title, emptyText, messages, isOwn }: SharedM
             ) : (
               <ul className='mt-3 max-h-80 space-y-2 overflow-y-auto'>
                 {visibleMessages.map((message) => (
-                  <li key={message.id} className='rounded-lg border border-brand-200 bg-white p-3'>
+                  <li
+                    key={message.id}
+                    style={isOwn ? styles.viewer : styles.counterpart}
+                    className='rounded-lg border border-brand-200 bg-white p-3 text-brand-950'>
                     <div className='flex items-start justify-between gap-3'>
                       <div className='min-w-0 flex-1'>
                         <div className='flex flex-wrap items-center gap-2'>

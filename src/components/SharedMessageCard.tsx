@@ -1,3 +1,4 @@
+import { useParticipantStyles } from '@/ui/ParticipantThemes'
 import type { SharedTopicMessage } from '@/db/topicMessages'
 import { Badge } from '@/ui/Badge'
 import { useEffect, useRef } from 'react'
@@ -22,6 +23,7 @@ export function SharedMessageCard({
   onToggle,
 }: SharedMessageCardProps) {
   const { t, i18n } = useTranslation()
+  const styles = useParticipantStyles()
   const formatter = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
     dateStyle: 'short',
     timeStyle: 'short',
@@ -55,7 +57,8 @@ export function SharedMessageCard({
   return (
     <li
       id={`shared-message-${message.id}`}
-      className={`flex w-full max-w-[95%] ${isOwn ? 'ml-auto' : 'mr-auto'}`}>
+      style={isOwn ? styles.viewer : styles.counterpart}
+      className={`flex w-full max-w-[95%] text-brand-950 ${isOwn ? 'ml-auto' : 'mr-auto'}`}>
       <div
         ref={cardRef}
         className={`min-w-0 flex-1 cursor-pointer rounded-2xl border px-4 py-3 transition-colors ${

@@ -1,3 +1,4 @@
+import { ParticipantThemes } from '@/ui/ParticipantThemes'
 import { InviteButton } from '@/components/InviteButton'
 import type { ThemeRole } from '@/db/theme'
 import { useFixedTheme, useThemeCatalog, useWorkspaceTheme } from '@/db/theme'
@@ -158,9 +159,13 @@ export function LoggedInScreen({ userId, role, workspaceId, themes }: LoggedInSc
 
   const workspace = state.rows[0]
   const workspaceProps = { workspace, themes, themeId, onChoose: choose }
-  return workspace.therapist_id === userId ? (
-    <TherapistWorkspace {...workspaceProps} />
-  ) : (
-    <ClientWorkspace {...workspaceProps} />
+  return (
+    <ParticipantThemes themes={themes} userId={userId} workspaceId={workspace.id} role={themeRole}>
+      {workspace.therapist_id === userId ? (
+        <TherapistWorkspace {...workspaceProps} />
+      ) : (
+        <ClientWorkspace {...workspaceProps} />
+      )}
+    </ParticipantThemes>
   )
 }

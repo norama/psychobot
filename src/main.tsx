@@ -173,6 +173,7 @@ function AuthenticatedApp({
         ) : isSharedRoute ? (
           <SharedWorkspaceScreen
             key={`${session.user.id}:${workspaceId}`}
+            themes={themes}
             userId={session.user.id}
             workspaceId={workspaceId}
             onRoleResolved={setSharedRole}

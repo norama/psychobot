@@ -1,3 +1,4 @@
+import { useParticipantStyles } from '@/ui/ParticipantThemes'
 import type { Role } from '@/util/roleRoute'
 import { useTranslation } from 'react-i18next'
 
@@ -11,6 +12,7 @@ export function ParticipantsCard({
   currentRole: Role
 }) {
   const { t } = useTranslation()
+  const styles = useParticipantStyles()
   const counterpartRole: Role = currentRole === 'therapist' ? 'client' : 'therapist'
   const roles: Role[] = [counterpartRole, currentRole]
   return (
@@ -20,6 +22,7 @@ export function ParticipantsCard({
         return (
           <div
             key={role}
+            style={isCurrent ? styles.viewer : styles.counterpart}
             className={`flex items-baseline gap-2 rounded-lg border px-3 py-1 ${
               isCurrent
                 ? 'border-brand-200 bg-brand-100'
