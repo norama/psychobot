@@ -96,16 +96,22 @@ async function loadChatPage(
 }
 
 export function ChatScreen({
+  onRoleResolved,
   userId,
   themes,
 }: {
   userId: string
   themes: ReturnType<typeof useThemeCatalog>
+  onRoleResolved: (role: Role | null) => void
 }) {
   const { t } = useTranslation()
   const { messageId } = useParams<{ messageId: string }>()
   const [state, setState] = useState<ChatState>({ status: 'loading' })
   const [themeTarget, setThemeTarget] = useState<ThemeTarget | null>(null)
+
+  useEffect(() => {
+    onRoleResolved(themeTarget?.role ?? null)
+  }, [themeTarget, onRoleResolved])
 
   // Uses the viewer's saved theme for the chat's workspace as soon as it is known.
   useWorkspaceTheme(

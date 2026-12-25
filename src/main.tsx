@@ -51,6 +51,13 @@ function AuthenticatedApp({
   const { session, initialized, busy, error, signIn, signOut } = useAuth(callbackExpected)
   const callbackHandled = useRef(false)
   const [unavailableWorkspace, setUnavailableWorkspace] = useState<string | null>(null)
+  const chatKey = isChatRoute && session ? `${session.user.id}:${location.pathname}` : null
+  const [chat, setChat] = useState<{ key: string; role: Role } | null>(null)
+  const handleChatRole = useCallback((resolved: Role | null) => {
+    setChat(chatKey && resolved ? { key: chatKey, role: resolved } : null)
+  }, [chatKey])
+  const chatRole = chat && chat.key === chatKey ? chat.role : undefined
+
   // The shared route's verified role, resolved from workspace membership
   // data (never from the URL or the remembered role). Null while
   // unresolved, signed out, unavailable, or on error — used to keep header
@@ -154,8 +161,8 @@ function AuthenticatedApp({
           <UserMenu
             db={db}
             userId={session.user.id}
-            role={isSharedRoute ? (sharedRole ?? undefined) : isStandaloneRoute ? undefined : role}
-            overviewHref={sharedOverviewHref}
+            role={isSharedRoute ? (sharedRole ?? undefined) : isStandaloneRoute ? chatRole : role}
+            overviewHref={isChatRoute ? `/${chatRole ?? role}` : sharedOverviewHref}
             busy={busy}
             onSignOut={handleSignOut}
           />
@@ -165,6 +172,7 @@ function AuthenticatedApp({
       {session ? (
         isChatRoute ? (
           <ChatScreen
+            onRoleResolved={handleChatRole}
             key={`${session.user.id}:${location.pathname}`}
             userId={session.user.id}
             themes={themes}

@@ -47,7 +47,7 @@ export function UserMenu({ db, userId, role, busy, onSignOut, overviewHref }: Us
           </p>
         )}
       </div>
-      {role && (
+      {(role || overviewHref) && (
         <AppLink
           to={overviewHref ?? `/${role}`}
           onClick={(event) => {
