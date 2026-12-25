@@ -4,8 +4,7 @@ import remarkGfm from 'remark-gfm'
 
 type MarkdownContentProps = {
   children: string
-  // Renders no images and only absolute http(s) links, so content can neither
-  // load remote resources nor link into application routes.
+  // Shared messages render link labels and image alt text as plain text.
   restricted?: boolean
 }
 
@@ -18,7 +17,7 @@ export function MarkdownContent({ children, restricted = false }: MarkdownConten
         components={{
           ...(restricted && { img: ({ alt }) => <span>{alt}</span> }),
           a: ({ href, children }) =>
-            href && (!restricted || /^https?:\/\//i.test(href)) ? (
+            href && !restricted ? (
               <a href={href} target='_blank' rel='noopener noreferrer'>
                 {children}
               </a>

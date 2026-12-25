@@ -68,24 +68,7 @@ export function SharedTopicTimeline({
     [state, messageId],
   )
 
-  const readTarget = useMemo(
-    () =>
-      selected
-        ? {
-            id: selected.id,
-            topic_id: selected.topic_id,
-            title: selected.title,
-            content: selected.content,
-            created_by: selected.created_by,
-            read_at: selected.read_at,
-            shared_at: selected.shared_at,
-            status: 'shared' as const,
-            created_at: selected.shared_at,
-            updated_at: selected.shared_at,
-          }
-        : null,
-    [selected],
-  )
+  const readTarget = selected ? { ...selected, status: 'shared' as const } : null
 
   const onRead = useCallback((id: string, readAt: string) => {
     setState((current) =>
