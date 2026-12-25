@@ -81,7 +81,6 @@ export function SharedMessageCard({
             <Badge>{authorRole === 'therapist' ? t('shared.roleTherapist') : t('shared.roleClient')}</Badge>
           )}
           {unread && <Badge>{t('messages.unread')}</Badge>}
-          <time dateTime={message.shared_at}>{formatter.format(new Date(message.shared_at))}</time>
           <span className='sr-only'>{expanded ? t('shared.collapse') : t('shared.expand')}</span>
         </button>
 
@@ -91,6 +90,10 @@ export function SharedMessageCard({
           collapsed={!expanded}
           restricted
         />
+
+        <time dateTime={message.shared_at} className='mt-2 block text-xs text-brand-700'>
+          {formatter.format(new Date(message.shared_at))}
+        </time>
       </div>
     </li>
   )
