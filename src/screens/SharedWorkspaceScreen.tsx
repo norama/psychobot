@@ -92,7 +92,7 @@ export function SharedWorkspaceScreen({
       <div className='p-6 sm:p-10'>
         <h1>{t('shared.unavailableTitle')}</h1>
         <p>{t('shared.unavailableText')}</p>
-        <AppLink className='mt-4 inline-block' to={`/${getStoredRole() ?? 'client'}`}>
+        <AppLink className='mt-4 inline-block' to={`/${getStoredRole() ?? 'client'}?shared=1`}>
           {t('workspace.backToOverview')}
         </AppLink>
       </div>

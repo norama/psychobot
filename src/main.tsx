@@ -124,7 +124,7 @@ function AuthenticatedApp({
 
   if (!initialized || session === undefined)
     return (
-      <Layout wideHeader={wideHeader}>
+      <Layout wideHeader={wideHeader} homeTo={null}>
         <p role='status'>{t('auth.checking')}</p>
       </Layout>
     )
