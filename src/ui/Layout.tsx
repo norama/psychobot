@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { LanguageSelector } from './LanguageSelector'
 import logoUrl from './psychobot.svg'
 
 type HeaderSlots = { menus: HTMLElement | null; details: HTMLElement | null }
@@ -87,8 +88,9 @@ export function Layout({
                 </span>
                 {roleLabel && <span>{roleLabel}</span>}
               </Link>
-              <div className='ml-auto flex items-center gap-2'>
+              <div className='ml-auto flex flex-wrap items-center justify-end gap-2'>
                 <div ref={setMenus} className='flex items-center gap-2' />
+                <LanguageSelector />
                 {actions}
               </div>
             </div>

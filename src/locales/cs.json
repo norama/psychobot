@@ -1,6 +1,8 @@
 {
   "app": {
-    "name": "PsychoBot"
+    "name": "PsychoBot",
+    "pageTitle": "PsychoBot · Pracovní prostor",
+    "language": "Jazyk"
   },
   "about": {
     "openApp": "Otevřít PsychoBot",

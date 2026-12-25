@@ -1,11 +1,35 @@
 import i18next from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import cs from './locales/cs.json'
+import en from './locales/en.json'
 
-// Czech is the fixed active and fallback language for the demo. Plural keys
-// use the _one/_few/_many/_other suffixes, and {{value, number}} or
-// {{value, datetime}} interpolations format using the Intl APIs for `cs`.
-const resources = { cs: { translation: cs } }
+const resources = { cs: { translation: cs }, en: { translation: en } }
+const languageKey = 'psychobot.language'
+
+function initialLanguage() {
+  try {
+    const saved = localStorage.getItem(languageKey)
+    if (saved === 'cs' || saved === 'en') return saved
+  } catch {
+    // Storage may be disabled.
+  }
+
+  for (const tag of navigator.languages?.length ? navigator.languages : [navigator.language]) {
+    const language = tag.split('-')[0].toLowerCase()
+    if (language === 'cs' || language === 'en') return language
+  }
+  return 'cs'
+}
+
+export function selectLanguage(language: string) {
+  if (language !== 'cs' && language !== 'en') return
+  void i18next.changeLanguage(language)
+  try {
+    localStorage.setItem(languageKey, language)
+  } catch {
+    // The selection still applies to the current page.
+  }
+}
 
 declare module 'i18next' {
   interface CustomTypeOptions {
@@ -14,11 +38,16 @@ declare module 'i18next' {
   }
 }
 
+i18next.on('languageChanged', (language) => {
+  document.documentElement.lang = language
+  document.title = i18next.t('app.pageTitle')
+})
+
 i18next.use(initReactI18next).init({
   resources,
-  lng: 'cs',
+  lng: initialLanguage(),
   fallbackLng: 'cs',
-  supportedLngs: ['cs'],
+  supportedLngs: ['cs', 'en'],
   interpolation: { escapeValue: false },
 })
 
