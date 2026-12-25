@@ -69,7 +69,7 @@ export function Layout({
       <div className='min-h-screen bg-brand-50 text-brand-950'>
         <div className={`mx-auto w-[calc(100%-2rem)] pb-8 ${wideHeader ? '' : 'max-w-[42rem]'}`}>
           <header className='sticky top-0 z-20 mb-4 bg-brand-50 py-4'>
-            <div className='flex min-h-10 items-center justify-between gap-4 max-sm:flex-wrap'>
+            <div className='flex min-h-10 items-center justify-between gap-4 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-2 max-sm:gap-y-0'>
               <Link
                 className={`inline-flex flex-wrap items-center gap-x-2 font-bold text-brand-900 no-underline ${
                   homeDisabled ? 'pointer-events-none opacity-65' : ''
@@ -88,9 +88,14 @@ export function Layout({
                 </span>
                 {roleLabel && <span>{roleLabel}</span>}
               </Link>
-              <div className='ml-auto flex flex-wrap items-center justify-end gap-2'>
-                <div ref={setMenus} className='flex items-center gap-2' />
+              <div className='relative sm:hidden'>
                 <LanguageSelector />
+              </div>
+              <div className='relative ml-auto flex flex-wrap items-center justify-end gap-2 max-sm:col-span-2 max-sm:w-full max-sm:gap-1 max-sm:[&_summary]:mt-2'>
+                <div ref={setMenus} className='contents' />
+                <div className='hidden sm:block'>
+                  <LanguageSelector />
+                </div>
                 {actions}
               </div>
             </div>
