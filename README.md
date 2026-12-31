@@ -3,10 +3,12 @@
 **[Open the deployed demo](https://psychobot-demo.fly.dev/)**
 
 PsychoBot is a prototype for communication and preparation between a therapist
-and a client. The interface is currently in Czech.
+and a client. Each participant has a private space for reflection and
+preparation, and chooses what to share with the other participant. The
+interface is available in Czech and English.
 
 **Use fictional content only. Do not enter real client information.
-AI is not integrated yet; notes, messages, and summaries are written manually.**
+This prototype is not ready for use with real client data.**
 
 ## Current capabilities
 
@@ -15,6 +17,12 @@ AI is not integrated yet; notes, messages, and summaries are written manually.**
 - Protected workspaces with one therapist and one client.
 - Shared topics and messaging in both directions.
 - Private drafts, editing, deletion, and nested summaries.
+- Optional AI assistance for writing summaries and improving message wording.
+- Private AI conversations linked to individual entries, with the option to
+  continue an existing conversation.
+- A read-only shared workspace view, accessible independently by both
+  participants, displaying only shared content.
+- Czech and English interface with a persistent language preference.
 - Finalization that freezes summaries and their source messages.
 - Received/Sent lists, Markdown rendering, and copied message links.
 - Standalone shared-message pages.
@@ -25,10 +33,12 @@ AI is not integrated yet; notes, messages, and summaries are written manually.**
 Roles belong to individual workspaces. One account can be a therapist in one
 workspace and a client in another.
 
-Private drafts and source notes are visible only to their author. Sharing a
-summary does not automatically share its source messages. Shared messages are
-available only to the workspace participants; knowing a link does not grant
-access.
+Private drafts, source notes, and private AI conversations are visible only to
+their author. Sharing a summary does not automatically share its source
+messages or private AI conversations. Shared messages are available only to the
+workspace participants; knowing a link does not grant access. AI-generated
+suggestions can be reviewed and edited before the participant decides what to
+share.
 
 ## Try the demo
 
@@ -50,6 +60,12 @@ Create a private draft or source note and confirm that the other participant
 cannot see it. Create a summary and share it to demonstrate that its private
 sources remain private.
 
+Try AI-assisted wording when composing a message, generate a summary from
+selected entries, and start or continue a private AI chat linked to an entry.
+Open the read-only shared workspace from both accounts to review the shared
+messages and confirm that private content stays private. Switch between Czech
+and English using the language menu.
+
 For additional checks:
 
 - Open notification links while signed in.
@@ -69,7 +85,8 @@ The frontend uses React, TypeScript, Vite, Tailwind, and React Router.
 
 The existing hosted Supabase project provides PostgreSQL, access policies,
 Google authentication with PKCE, and Edge Functions. Brevo delivers invitation
-and notification E-mails.
+and notification E-mails. AI assistance uses the OpenAI API through Supabase
+Edge Functions; API credentials remain server-side.
 
 Fly.io runs a small nginx container serving the built frontend. There is
 currently no Python backend.
@@ -165,7 +182,7 @@ JavaScript, so changing them requires rebuilding and deploying the frontend.
 Runtime environment changes alone cannot update an existing bundle.
 
 Server secrets belong in their service settings. Never add Google client
-secrets, Brevo API keys, Supabase server keys, or authentication tokens to
+secrets, Brevo or OpenAI API keys, Supabase server keys, or authentication tokens to
 frontend configuration or this README.
 
 ### SPA routing
@@ -224,9 +241,11 @@ hard bounce caused a demo recipient to be blocklisted during testing.
 ## Remaining limitations
 
 - Prototype for fictional demonstrations; not ready for real client data.
-- AI assistance is not implemented.
-- Workspaces currently have exactly two participants.
-- The interface is currently Czech only.
+- Workspaces currently have exactly two human participants.
+- The shared workspace is read-only for now; joint editing and shared AI
+  conversations are not implemented yet.
+- Backend error messages and invitation and notification E-mails are not yet
+  fully localized.
 - Updates are not realtime; some changes require returning to a tab or reloading.
 - In-app navigation protection for unsaved edits remains incomplete.
 - A single automatically stopping Machine provides no high-availability setup.
